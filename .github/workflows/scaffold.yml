@@ -43,3 +43,37 @@ jobs:
           composer install --no-interaction --prefer-dist
           for test in tests/*_test.php; do php "$test"; done
           php tests/security/reproduce_repository_leak.php
+
+  install-php85:
+    name: PHP 8.5 / ${{ matrix.profile }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [basic, advanced, api-jwt]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: pdo_mysql, pdo_pgsql, pdo_sqlite, mbstring, intl, sodium
+          tools: composer:v2
+      - name: Install the Composer global CLI from this checkout
+        run: |
+          echo "COMPOSER_HOME=$RUNNER_TEMP/mvc-composer" >> "$GITHUB_ENV"
+          export COMPOSER_HOME="$RUNNER_TEMP/mvc-composer"
+          composer global config repositories.mvc path "$GITHUB_WORKSPACE" --no-interaction
+          composer global require 'mithridatem/mvc-script-generator:@dev' --no-interaction --no-progress --prefer-dist
+      - name: Generate project and install dependencies
+        env:
+          PROFILE: ${{ matrix.profile }}
+        run: |
+          BIN_DIR="$(composer global config bin-dir --absolute)"
+          "$BIN_DIR/mvc" --name ci_php85 --profile "$PROFILE" --no-install
+          cd ci_php85
+          composer install --no-interaction --prefer-dist --no-progress
+          composer check-platform-reqs
+          test -f vendor/autoload.php
+          php -r 'require "vendor/autoload.php";'
