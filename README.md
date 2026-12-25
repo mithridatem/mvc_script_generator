@@ -11,7 +11,7 @@ Générateur pédagogique avec [mithridatem/router](https://github.com/evaluatio
 
 Le profil `advanced` reprend [project_exemple/main](https://github.com/evaluationWeb/project_exemple/tree/main). Le profil `api-jwt` reprend [project_exemple/variant/api-jwt](https://github.com/evaluationWeb/project_exemple/tree/variant/api-jwt). Les adaptations propres au générateur sont conservées.
 
-[Créer un projet Doctrine avec MySQL](#créer-un-projet-doctrine-avec-mysql)
+[Créer un projet Doctrine avec MySQL](#créer-un-projet-doctrine-avec-mysql) · [Tutoriel ManyToOne et ManyToMany](#relations-doctrine-avec-manytoone-et-manytomany)
 
 ## Prérequis
 
@@ -253,6 +253,280 @@ Quel que soit le moteur configuré, `php tests/doctrine_test.php` utilise un fic
 ### Maintenance du profil
 
 Le générateur copie `templates/advanced` puis applique les fichiers de `templates/doctrine` avant de personnaliser le projet. Ce complément reprend [mvc_starter au commit 6f1b090](https://github.com/mithridatem/mvc_starter/tree/6f1b0905966c045ab237338f0cc9ad5df447e3b3). Lors des évolutions Web, vérifier aussi les fichiers communs remplacés par ce profil.
+
+## Relations Doctrine avec ManyToOne et ManyToMany
+
+Dans cet atelier, deux livres partagent le même éditeur. Les deux appartiennent à la catégorie PHP et l’un appartient aussi à la catégorie SQL. On va enregistrer ces objets, les relire avec Doctrine, puis retrouver **trois associations** dans MySQL.
+
+| Règle métier | Mapping sur `Book` | Stockage dans MySQL |
+|---|---|---|
+| Un livre a exactement un éditeur. Un éditeur peut publier plusieurs livres. | `ManyToOne` sur `$publisher` | `book.publisher_id` référence `publisher.id` |
+| Un livre peut avoir plusieurs catégories. Une catégorie peut regrouper plusieurs livres. | `ManyToMany` sur `$categories` | `book_category` relie `book.id` et `category.id` |
+
+### 1. Préparer un projet d’exercice
+
+Utiliser une **base MySQL dédiée à l’atelier**. Si vous avez suivi [la création du projet Doctrine](#créer-un-projet-doctrine-avec-mysql) et que seule la table `user` existe dans votre base de test, passez à l’étape 2. Sinon, lancez ces commandes dans Git Bash depuis le dossier parent. Il faut un compte MySQL autorisé à créer une base. Adaptez les identifiants MySQL à votre installation.
+
+```bash
+mvc --profile doctrine --name atelier_relations --db-driver mysql --configure-db
+cd atelier_relations
+mysql -h 127.0.0.1 -P 3306 -u root -p -e 'CREATE DATABASE atelier_relations CHARACTER SET utf8mb4;'
+php bin/doctrine orm:schema-tool:create
+```
+
+La dernière commande crée la table `user` dans la base vide. Gardez cette entité en place. Tous les chemins suivants sont relatifs à la racine du projet généré.
+
+### 2. Créer les entités Publisher et Category
+
+Créer un fichier par classe. Chaque éditeur et chaque catégorie possèdent un identifiant généré et un nom unique dans leur table.
+
+#### `src/Entity/Publisher.php`
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace App\Entity;
+
+use Doctrine\ORM\Mapping as ORM;
+
+#[ORM\Entity]
+#[ORM\Table(name: 'publisher')]
+class Publisher
+{
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    #[ORM\Column]
+    private ?int $id = null;
+
+    public function __construct(
+        #[ORM\Column(length: 100, unique: true)]
+        private string $name
+    ) {}
+
+    public function getName(): string
+    {
+        return $this->name;
+    }
+}
+```
+
+#### `src/Entity/Category.php`
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace App\Entity;
+
+use Doctrine\ORM\Mapping as ORM;
+
+#[ORM\Entity]
+#[ORM\Table(name: 'category')]
+class Category
+{
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    #[ORM\Column]
+    private ?int $id = null;
+
+    public function __construct(
+        #[ORM\Column(length: 100, unique: true)]
+        private string $name
+    ) {}
+
+    public function getName(): string
+    {
+        return $this->name;
+    }
+}
+```
+
+### 3. Déclarer les deux relations dans Book
+
+Pour l’éditeur, le constructeur reçoit un objet `Publisher`. Doctrine utilise son identifiant pour remplir `publisher_id`. L’option `nullable: false` rend l’éditeur obligatoire.
+
+Pour les catégories, le constructeur initialise une collection vide. Chaque ajout à cette collection prépare une ligne dans `book_category`. Doctrine crée cette table de liaison à partir du mapping, sans classe `BookCategory` à écrire.
+
+#### `src/Entity/Book.php`
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace App\Entity;
+
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
+use Doctrine\ORM\Mapping as ORM;
+
+#[ORM\Entity]
+#[ORM\Table(name: 'book')]
+class Book
+{
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    #[ORM\Column]
+    private ?int $id = null;
+
+    #[ORM\ManyToOne(targetEntity: Publisher::class)]
+    #[ORM\JoinColumn(name: 'publisher_id', referencedColumnName: 'id', nullable: false)]
+    private Publisher $publisher;
+
+    /** @var Collection<int, Category> */
+    #[ORM\ManyToMany(targetEntity: Category::class)]
+    #[ORM\JoinTable(name: 'book_category')]
+    #[ORM\JoinColumn(name: 'book_id', referencedColumnName: 'id')]
+    #[ORM\InverseJoinColumn(name: 'category_id', referencedColumnName: 'id')]
+    private Collection $categories;
+
+    public function __construct(
+        #[ORM\Column(length: 150)]
+        private string $title,
+        Publisher $publisher
+    ) {
+        $this->publisher = $publisher;
+        $this->categories = new ArrayCollection();
+    }
+
+    public function addCategory(Category $category): void
+    {
+        if (!$this->categories->contains($category)) {
+            $this->categories->add($category);
+        }
+    }
+
+    public function getPublisher(): Publisher
+    {
+        return $this->publisher;
+    }
+
+    /** @return Collection<int, Category> */
+    public function getCategories(): Collection
+    {
+        return $this->categories;
+    }
+}
+```
+
+**Pourquoi les deux relations sont-elles dans `Book` ?** L’application a besoin de retrouver l’éditeur et les catégories depuis un livre. Ces relations sont unidirectionnelles. Ici, `Book` est le côté propriétaire des deux relations. Doctrine observe donc les modifications de `$publisher` et de `$categories` sur le livre.
+
+Dans la table de liaison, `JoinColumn` désigne la clé du livre et `InverseJoinColumn` celle de la catégorie. Le couple `(book_id, category_id)` forme la clé primaire. La méthode `addCategory()` évite également d’ajouter deux fois le même objet dans la collection PHP.
+
+### 4. Contrôler le SQL et ajouter les tables
+
+```bash
+php bin/doctrine orm:info
+php bin/doctrine orm:schema-tool:update --dump-sql
+```
+
+La console doit détecter `User`, `Publisher`, `Category` et `Book`. Chercher dans le SQL les quatre créations de tables (`publisher`, `category`, `book`, `book_category`) et les trois clés étrangères. L’ordre des requêtes peut varier.
+
+**Avant d’appliquer le SQL**, vérifier `DATABASE_NAME` et les modifications proposées. Si Doctrine prévoit de supprimer une table ou de modifier des données à conserver, arrêter ici. Sur la base d’exercice, après vérification, exécuter les commandes suivantes.
+
+```bash
+php bin/doctrine orm:schema-tool:update --force
+php bin/doctrine orm:validate-schema
+```
+
+`create` sert à initialiser une base vide. Ici, la table `user` existe déjà, donc `update` calcule les différences. Pour une base partagée ou en production, préparer une migration revue et versionnée.
+
+### 5. Enregistrer et relire les relations
+
+Créer `relations.php` à la racine du projet, à côté de `composer.json` et hors du dossier `public`. Ce script réutilise le conteneur de l’application. Exécuter `persist()` pour chacun des cinq nouveaux objets car les relations ne déclarent pas de persistance en cascade.
+
+#### `relations.php`
+
+```php
+<?php
+
+declare(strict_types=1);
+
+use App\Entity\Book;
+use App\Entity\Category;
+use App\Entity\Publisher;
+use App\Kernel\EnvironmentLoader;
+use Doctrine\ORM\EntityManagerInterface;
+use Mithridatem\Autowiring\Container;
+
+require __DIR__ . '/vendor/autoload.php';
+
+(new EnvironmentLoader())->load(__DIR__);
+$container = (new Container())->load(__DIR__ . '/config/service.php');
+$em = $container->get(EntityManagerInterface::class);
+
+if ($em->getRepository(Publisher::class)->findOneBy(['name' => 'Éditions du Canal'])) {
+    exit("Exemple déjà inséré. Vérifiez les lignes avec la requête SQL du guide.\n");
+}
+
+$publisher = new Publisher('Éditions du Canal');
+$php = new Category('PHP');
+$sql = new Category('SQL');
+$web = new Book('Développer en PHP', $publisher);
+$data = new Book('PHP et les données', $publisher);
+
+$web->addCategory($php);
+$data->addCategory($php);
+$data->addCategory($sql);
+$data->addCategory($sql); // Le même objet ne doit être ajouté qu'une fois.
+
+foreach ([$publisher, $php, $sql, $web, $data] as $entity) {
+    $em->persist($entity);
+}
+$em->flush();
+$em->clear();
+
+$book = $em->getRepository(Book::class)->findOneBy(['title' => 'PHP et les données']);
+if ($book === null) {
+    throw new RuntimeException('Livre introuvable.');
+}
+echo $book->getPublisher()->getName(), PHP_EOL;
+$names = [];
+foreach ($book->getCategories() as $category) {
+    $names[] = $category->getName();
+}
+sort($names);
+echo implode(', ', $names), PHP_EOL;
+```
+
+```bash
+php relations.php
+```
+
+Au premier lancement, le terminal doit afficher ces deux lignes.
+
+```text
+Éditions du Canal
+PHP, SQL
+```
+
+`flush()` enregistre les objets et les associations. `clear()` détache ensuite les objets gérés. La recherche par titre oblige Doctrine à relire le livre depuis la base. Le script s’arrête si l’éditeur de démonstration existe déjà.
+
+### 6. Vérifier les associations dans MySQL
+
+Dans la base de l’atelier, exécuter cette requête avec le client MySQL ou phpMyAdmin.
+
+```sql
+SELECT b.title AS livre, p.name AS editeur, c.name AS categorie
+FROM book AS b
+JOIN publisher AS p ON p.id = b.publisher_id
+JOIN book_category AS bc ON bc.book_id = b.id
+JOIN category AS c ON c.id = bc.category_id
+ORDER BY b.title, c.name;
+```
+
+| livre | editeur | categorie |
+|---|---|---|
+| Développer en PHP | Éditions du Canal | PHP |
+| PHP et les données | Éditions du Canal | PHP |
+| PHP et les données | Éditions du Canal | SQL |
+
+Le second livre apparaît deux fois parce qu’il est lié à deux catégories. Vérifier que la table `book` contient seulement deux lignes et que `book_category` en contient trois.
+
+**Exercice.** Ajouter une troisième catégorie au premier livre en le recherchant avec `findOneBy()`. Appeler `persist()` sur la nouvelle catégorie, puis `addCategory()` sur le livre et `flush()`. La jointure doit maintenant renvoyer quatre lignes, toujours pour deux livres.
 
 ## Vérifications du générateur
 

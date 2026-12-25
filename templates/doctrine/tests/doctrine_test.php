@@ -44,10 +44,10 @@ try {
     $container = (new Container())->load($root . '/config/service.php');
     $em = $container->get(EntityManagerInterface::class);
     checkOrm($em === $container->get(EntityManagerInterface::class), 'EntityManager non partagé.');
-    $metadata = $em->getMetadataFactory()->getAllMetadata();
-    checkOrm(count($metadata) === 1 && $metadata[0]->getName() === User::class, 'Mapping User attendu.');
+    // Le projet peut contenir d'autres entités, notamment celles du tutoriel.
+    $metadata = $em->getClassMetadata(User::class);
     if (!$mysql) {
-        (new SchemaTool($em))->createSchema($metadata);
+        (new SchemaTool($em))->createSchema([$metadata]);
     }
 
     $users = $container->get(UserRepository::class);
