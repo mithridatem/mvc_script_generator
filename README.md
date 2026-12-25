@@ -11,6 +11,8 @@ Générateur pédagogique avec [mithridatem/router](https://github.com/evaluatio
 
 Le profil `advanced` reprend [project_exemple/main](https://github.com/evaluationWeb/project_exemple/tree/main). Le profil `api-jwt` reprend [project_exemple/variant/api-jwt](https://github.com/evaluationWeb/project_exemple/tree/variant/api-jwt). Les adaptations propres au générateur sont conservées.
 
+[Créer un projet Doctrine avec MySQL](#créer-un-projet-doctrine-avec-mysql)
+
 ## Prérequis
 
 PHP 8.2+, Composer 2 et Bash (Linux/macOS/Git Bash). Pour les fonctionnalités SQL, installer l'extension PDO du moteur choisi : `pdo_mysql`, `pdo_pgsql` ou `pdo_sqlite`. Le profil `basic` fonctionne sans base de données.
@@ -56,7 +58,7 @@ Cela fonctionne également lorsque Composer est installé sous `AppData/Roaming/
 # Créer un projet depuis le dossier courant
 mvc --profile basic --name demo_basic
 mvc --profile advanced --name demo_web
-mvc --profile doctrine --name demo_orm --db-driver sqlite
+mvc --profile doctrine --name demo_orm --db-driver mysql --configure-db
 mvc --profile api-jwt --name demo_api
 
 # Mise à jour et désinstallation du générateur
@@ -147,6 +149,7 @@ La commande `mvc` peut être utilisée depuis n'importe quel dossier après l'in
 ```bash
 mvc --help
 mvc --profile advanced --name demo_web --db-name demo_web
+mvc --profile doctrine --name demo_doctrine --db-driver mysql --configure-db
 mvc --profile api-jwt --name demo_api --db-name demo_api
 ```
 
@@ -154,7 +157,7 @@ Options communes : `--name`, `--profile`, `--target`, `--no-install`, `--db-driv
 
 Le script refuse l'écrasement d'un projet existant. Le choix `--db-driver mysql|pgsql|sqlite` définit `DATABASE_DRIVER` dans `.env` (MySQL par défaut) ; le port par défaut PostgreSQL est 5432. Pour les trois profils avec schéma SQL, le script personnalise `db.sql` (MySQL) et `DATABASE_*`. Avec `--configure-db` (hors SQLite), le mot de passe est demandé en mode interactif sans être affiché. Le projet `api-jwt` reçoit automatiquement un secret JWT distinct et aléatoire (`random_bytes(32)`) dans `.env`, ignoré de Git et de permissions `600`.
 
-## Démarrage
+## Démarrage des profils basic, advanced et api-jwt
 
 ```bash
 cd demo_api # ou demo_web / demo_basic
@@ -162,18 +165,84 @@ composer install
 php -S 127.0.0.1:8000 -t public
 ```
 
-Pour les profils avancés : importer `db.sql` (MySQL/MariaDB), `database/postgresql.sql` ou `database/sqlite.sql` selon le driver choisi, puis vérifier `.env`. SQLite utilise `DATABASE_PATH=var/database.sqlite`. Consulter le README du projet généré.
+Pour `advanced` et `api-jwt`, importer `db.sql` (MySQL/MariaDB), `database/postgresql.sql` ou `database/sqlite.sql` selon le driver choisi, puis vérifier `.env`. SQLite utilise `DATABASE_PATH=var/database.sqlite`. Consulter le README du projet généré.
 
-## Profil Doctrine ORM
+## Créer un projet Doctrine avec MySQL
+
+Le profil `doctrine` fournit une application Web avec inscription, connexion, sessions et protection CSRF. Doctrine ORM 3 enregistre les comptes dans la table `user` via [UserRepository](templates/doctrine/src/Repository/UserRepository.php).
+
+### 1. Vérifier les outils
+
+Installer d’abord le générateur en suivant l’une des procédures ci-dessus. Sous Windows, ouvrir **Git Bash**. Démarrer MySQL et vérifier que le PHP du terminal dispose de `pdo_mysql`.
 
 ```bash
-mvc --profile doctrine --name atelier_orm --db-driver sqlite
+mvc --help
+php --ri pdo_mysql
+```
+
+**Version du générateur.** La version `v1.6.0` utilise encore l’entité de démonstration `Note`. Pour connaître la version installée avec Composer, exécuter `composer global show mithridatem/mvc-script-generator`. Avec une copie locale du dépôt contenant `templates/doctrine/src/Entity/User.php`, remplacer `mvc` par `bash ~/tools/mvc_script_generator/script.sh` dans la commande suivante. Adapter le chemin si nécessaire. Une mise à jour du générateur ne modifie pas les projets déjà créés.
+
+### 2. Générer l’application
+
+Depuis le dossier qui accueillera le projet, lancer la commande suivante. Adapter le nom du compte MySQL si nécessaire.
+
+```bash
+mvc --profile doctrine --name atelier_orm --db-driver mysql --db-user root --configure-db
 cd atelier_orm
-php tests/doctrine_test.php
 php bin/doctrine orm:info
 ```
 
-Doctrine gère la table `user` pour l’inscription et la connexion. Le [guide Doctrine](templates/doctrine/DOCTRINE.md) présente la reprise des comptes existants et la création du schéma sur une base vide. Le test local utilise un fichier temporaire avec `pdo_sqlite`. La génération ne modifie aucune base.
+Le générateur demande le mot de passe MySQL sans l’afficher, prépare le fichier local `.env` et lance Composer. Avec `--no-install`, exécuter `composer install` dans le projet avant d’utiliser la console Doctrine.
+
+Par défaut, la base porte le nom du projet (`atelier_orm`) et le serveur écoute sur `127.0.0.1:3306`. Pour utiliser une autre base, ajouter par exemple `--db-name bibliotheque` à la commande de génération. Les options `--db-host` et `--db-port` permettent de changer de serveur ou de port.
+
+La commande `orm:info` doit afficher **`App\Entity\User`**. Si elle affiche `App\Entity\Note`, vérifier la version du générateur avant de poursuivre. La génération laisse la base intacte.
+
+### 3. Initialiser la table une seule fois
+
+**Choisir une seule des trois situations suivantes.**
+
+- **La base n’existe pas encore.** Depuis le dossier du projet, importer `db.sql` dans phpMyAdmin ou utiliser le client MySQL avec un compte autorisé à créer la base. Le script crée la base et la table `user`.
+
+  ```bash
+  mysql -h 127.0.0.1 -P 3306 -u root -p < db.sql
+  ```
+
+- **La base existe et elle est vide.** Vérifier `DATABASE_NAME` dans `.env`. Afficher le SQL, puis créer la table avec Doctrine.
+
+  ```bash
+  php bin/doctrine orm:schema-tool:create --dump-sql
+  php bin/doctrine orm:schema-tool:create
+  php bin/doctrine orm:validate-schema
+  ```
+
+- **La table `user` du profil Web existe déjà.** Passer directement au démarrage. Les comptes existants peuvent être utilisés sans réimporter le script ni recréer la table.
+
+### 4. Tester l’inscription et la connexion
+
+```bash
+php -S 127.0.0.1:8000 -t public
+```
+
+Ouvrir [le formulaire d’inscription](http://127.0.0.1:8000/register), créer un compte puis [se connecter](http://127.0.0.1:8000/login). Pour contrôler l’enregistrement dans la base MySQL du projet, exécuter cette requête dans le client SQL.
+
+```sql
+SELECT id_user, firstname, lastname, email FROM `user` ORDER BY id_user DESC LIMIT 5;
+```
+
+### Variante SQLite et test automatisé
+
+Pour travailler sans serveur MySQL, installer `pdo_sqlite` puis créer un autre projet dans le dossier parent.
+
+```bash
+mvc --profile doctrine --name atelier_sqlite --db-driver sqlite
+cd atelier_sqlite
+php bin/doctrine orm:schema-tool:create
+```
+
+Quel que soit le moteur configuré, `php tests/doctrine_test.php` utilise un fichier SQLite temporaire en local. Pour vérifier la connexion réelle à MySQL, utiliser les formulaires de l’étape 4. Le [guide Doctrine](templates/doctrine/DOCTRINE.md) détaille la reprise d’une ancienne base.
+
+### Maintenance du profil
 
 Le générateur copie `templates/advanced` puis applique les fichiers de `templates/doctrine` avant de personnaliser le projet. Ce complément reprend [mvc_starter au commit 6f1b090](https://github.com/mithridatem/mvc_starter/tree/6f1b0905966c045ab237338f0cc9ad5df447e3b3). Lors des évolutions Web, vérifier aussi les fichiers communs remplacés par ce profil.
 
