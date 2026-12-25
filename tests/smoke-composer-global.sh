@@ -19,13 +19,14 @@ test -f "$BIN_DIR/mvc" || { echo 'Composer did not install mvc binary' >&2; exit
 "$BIN_DIR/mvc" --help | grep -q 'Usage:'
 
 mkdir -p "$TMP/projects with spaces"
-for profile in basic advanced api-jwt; do
+for profile in basic advanced doctrine api-jwt; do
   name="composer_${profile//-/_}"
   "$BIN_DIR/mvc" --profile "$profile" --name "$name" --target "$TMP/projects with spaces" --no-install
   test -f "$TMP/projects with spaces/$name/public/index.php"
   test -f "$TMP/projects with spaces/$name/composer.json"
   test -f "$TMP/projects with spaces/$name/docs/guide-utilisation.md"
 done
+test -f "$TMP/projects with spaces/composer_doctrine/bin/doctrine"
 test -f "$TMP/projects with spaces/composer_api_jwt/.env"
 # Regression: macOS Bash 3.2 does not support lowercase parameter expansion.
 "$BIN_DIR/mvc" --profile basic --name DemoUpperCase --target "$TMP/projects with spaces" --no-install

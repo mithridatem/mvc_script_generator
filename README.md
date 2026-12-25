@@ -185,6 +185,7 @@ bash tests/smoke-composer-global.sh
 bash tests/smoke-basic.sh
 bash tests/smoke-advanced.sh
 bash tests/smoke-doctrine.sh
+# Ajouter --install pour tester le CRUD et les deux schémas avec pdo_sqlite.
 bash tests/smoke-api-jwt.sh
 bash tests/smoke-database-drivers.sh
 ```
@@ -215,7 +216,7 @@ Le profil `basic` reste minimal et n'utilise pas de conteneur d'injection. Les g
 
 ## Environnements et préparation à la production
 
-Les trois profils avancés sont alignés sur leurs branches de référence `project_exemple` : `RouteGroup`, protection CSRF générique pour le Web, héritage JWT/grants pour l'API et `EnvironmentLoader`.
+Les trois profils avancés partagent les mécanismes de `project_exemple` : `RouteGroup`, protection CSRF générique pour le Web, héritage JWT/grants pour l'API et `EnvironmentLoader`.
 
 Chaque projet reçoit un fichier `.env` local, créé depuis `.env.example`, et ignoré par Git. `APP_ENV=dev` charge `.env` ; `APP_ENV=test` charge `.env.test` ; en **production**, définir `APP_ENV=prod` au niveau de l'hébergement et injecter les variables/secrets, sans fichier dotenv. Les guides embarqués `docs/environments.md` documentent la procédure. L'API génère un `JWT_SECRET` local et permet de configurer sa durée de vie avec `JWT_TTL_SECONDS`.
 
