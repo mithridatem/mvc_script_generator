@@ -189,14 +189,14 @@ Depuis le dossier qui accueillera le projet, lancer la commande suivante. Adapte
 ```bash
 mvc --profile doctrine --name atelier_orm --db-driver mysql --db-user root --configure-db
 cd atelier_orm
-php bin/doctrine orm:info
+ls src/Entity/User.php DOCTRINE.md
 ```
 
 Le générateur demande le mot de passe MySQL sans l’afficher, prépare le fichier local `.env` et lance Composer. Avec `--no-install`, exécuter `composer install` dans le projet avant d’utiliser la console Doctrine.
 
 Par défaut, la base porte le nom du projet (`atelier_orm`) et le serveur écoute sur `127.0.0.1:3306`. Pour utiliser une autre base, ajouter par exemple `--db-name bibliotheque` à la commande de génération. Les options `--db-host` et `--db-port` permettent de changer de serveur ou de port.
 
-La commande `orm:info` doit afficher **`App\Entity\User`**. Si elle affiche `App\Entity\Note`, vérifier la version du générateur avant de poursuivre. La génération laisse la base intacte.
+Les fichiers `src/Entity/User.php` et `DOCTRINE.md` doivent être présents. Si `src/Entity/Note.php` existe encore, le projet utilise l’ancien modèle. La génération laisse la base intacte.
 
 ### 3. Initialiser la table une seule fois
 
@@ -216,9 +216,17 @@ La commande `orm:info` doit afficher **`App\Entity\User`**. Si elle affiche `App
   php bin/doctrine orm:validate-schema
   ```
 
-- **La table `user` du profil Web existe déjà.** Passer directement au démarrage. Les comptes existants peuvent être utilisés sans réimporter le script ni recréer la table.
+- **La table `user` du profil Web existe déjà.** Vérifier que `DATABASE_NAME` désigne la bonne base dans `.env`, puis passer à l’étape 4. Les comptes existants peuvent être utilisés sans réimporter le script ni recréer la table.
 
-### 4. Tester l’inscription et la connexion
+### 4. Vérifier le mapping et tester les comptes
+
+Une fois la base MySQL disponible, vérifier que Doctrine détecte l’entité **`App\Entity\User`**.
+
+```bash
+php bin/doctrine orm:info
+```
+
+Démarrer ensuite le serveur local.
 
 ```bash
 php -S 127.0.0.1:8000 -t public
