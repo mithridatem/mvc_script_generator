@@ -42,6 +42,7 @@ jobs:
           php tests/doctrine_test.php --mysql
           sed -n '/^CREATE TABLE/,$p' db.sql | mysql -u root mvc_user_legacy
           php tests/doctrine_test.php --mysql --legacy
+          bash ../tests/readme-relations.sh
       - name: Test basic dependencies
         run: |
           bash script.sh --name ci_basic --profile basic --no-install

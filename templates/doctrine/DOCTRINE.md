@@ -38,3 +38,7 @@ php tests/database_connection_test.php
 ```
 
 Avec `pdo_sqlite`, ces tests utilisent des fichiers temporaires indépendants de la base configurée. Ils vérifient le schéma ORM et le schéma SQL historique, l’inscription, les doublons, la connexion, la modification et la suppression du compte de test.
+
+## Aller plus loin
+
+Le [tutoriel ManyToOne et ManyToMany](https://github.com/mithridatem/mvc_script_generator/blob/main/README.md#relations-doctrine-avec-manytoone-et-manytomany) propose de relier des livres à leur éditeur et à leurs catégories sur une base d’exercice MySQL.
