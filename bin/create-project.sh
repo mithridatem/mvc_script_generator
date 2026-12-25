@@ -16,10 +16,10 @@ DB_PORT_EXPLICIT="no"
 
 usage() {
   cat <<'USAGE'
-Usage: bash script.sh [--name NOM] [--profile basic|advanced|api-jwt] [--target DOSSIER]
+Usage: bash script.sh [--name NOM] [--profile basic|advanced|doctrine|api-jwt] [--target DOSSIER]
                       [--no-install] [--db-host HOTE] [--db-port PORT]
                       [--db-name BASE] [--db-user UTILISATEUR] [--db-driver mysql|pgsql|sqlite] [--configure-db]
-Trois profils : basic (router seul), advanced (Web session + CSRF) ou api-jwt (API Bearer JWT).
+Quatre profils : basic (router seul), advanced (Web session + CSRF), doctrine (Web + Doctrine ORM) ou api-jwt (API Bearer JWT).
 --configure-db demande le mot de passe sans affichage (uniquement en mode interactif).
 Sans --configure-db, compléter DATABASE_PASSWORD dans le .env généré.
 Pour sqlite, initialiser database/sqlite.sql ; pour PostgreSQL, database/postgresql.sql.
@@ -56,14 +56,14 @@ fi
 
 if [[ -z "$PROFILE" ]]; then
   if [[ -t 0 ]]; then
-    read -r -p "Profil [basic/advanced/api-jwt] (basic) : " PROFILE
+    read -r -p "Profil [basic/advanced/doctrine/api-jwt] (basic) : " PROFILE
     PROFILE="${PROFILE:-basic}"
   else
     PROFILE="basic"
   fi
 fi
 
-if [[ "$PROFILE" != "basic" && "$PROFILE" != "advanced" && "$PROFILE" != "api-jwt" ]]; then
+if [[ "$PROFILE" != "basic" && "$PROFILE" != "advanced" && "$PROFILE" != "doctrine" && "$PROFILE" != "api-jwt" ]]; then
   echo "Profil inconnu : $PROFILE" >&2; exit 2
 fi
 
@@ -77,7 +77,7 @@ if [[ -e "$DEST" ]]; then
   echo "Destination déjà existante : $DEST" >&2; exit 2
 fi
 
-if [[ "$PROFILE" == "advanced" || "$PROFILE" == "api-jwt" ]]; then
+if [[ "$PROFILE" != "basic" ]]; then
   DB_NAME="${DB_NAME:-$NAME}"
   if [[ ! "$DB_HOST" =~ ^[a-zA-Z0-9_.:-]+$ ||
         ! "$DB_PORT" =~ ^[0-9]{1,5}$ ||
@@ -97,13 +97,21 @@ if [[ "$CONFIGURE_DB" == "yes" && "$DB_DRIVER" == "sqlite" ]]; then
   echo "--configure-db ne s'applique pas à SQLite." >&2; exit 2
 fi
 if [[ "$CONFIGURE_DB" == "yes" && "$PROFILE" == "basic" ]]; then
-  echo "--configure-db ne concerne que advanced et api-jwt." >&2; exit 2
+  echo "--configure-db ne concerne que advanced, doctrine et api-jwt." >&2; exit 2
 fi
 if [[ "$CONFIGURE_DB" == "yes" && ! -t 0 ]]; then
   echo "--configure-db nécessite un terminal interactif." >&2; exit 2
 fi
 
-cp -R "$ROOT/templates/$PROFILE" "$DEST"
+if [[ "$PROFILE" == "doctrine" ]]; then
+  # Le profil Doctrine complète le socle Web avant les substitutions communes.
+  cp -R "$ROOT/templates/advanced" "$DEST"
+  cp -R "$ROOT/templates/doctrine/." "$DEST/"
+  printf '\n/var/doctrine/\n' >> "$DEST/.gitignore"
+  printf '\n## Doctrine ORM\n\nVoir le [guide Doctrine](DOCTRINE.md) pour le test SQLite et la création du schéma.\n' >> "$DEST/README.md"
+else
+  cp -R "$ROOT/templates/$PROFILE" "$DEST"
+fi
 # Compatible Bash 3.2 (macOS) : ${NAME,,} requires Bash 4+.
 SLUG="$(printf '%s' "$NAME" | LC_ALL=C tr '[:upper:]' '[:lower:]')"
 sed "s/__PROJECT_NAME__/$SLUG/g" "$DEST/composer.json" > "$DEST/composer.tmp"
@@ -116,7 +124,7 @@ if [[ "$PROFILE" == "basic" && "$DB_DRIVER" == "pgsql" ]]; then
   rm -f "$DEST/.env.bak"
 fi
 
-if [[ "$PROFILE" == "advanced" || "$PROFILE" == "api-jwt" ]]; then
+if [[ "$PROFILE" != "basic" ]]; then
   # Les valeurs non secrètes sont validées avant substitution.
   sed -i.bak -e "s|^DATABASE_HOST=.*|DATABASE_HOST=$DB_HOST|" \
              -e "s|^DATABASE_PORT=.*|DATABASE_PORT=$DB_PORT|" \
@@ -152,5 +160,8 @@ if [[ "$INSTALL" == "yes" ]]; then
   else
     echo "Composer absent : lancer 'composer install' dans $DEST" >&2
   fi
+fi
+if [[ "$PROFILE" == "doctrine" ]]; then
+  echo "Doctrine ORM : voir DOCTRINE.md et lancer php tests/doctrine_test.php après installation (pdo_sqlite)."
 fi
 echo "Démarrage : cd '$DEST' && php -S 127.0.0.1:8000 -t public"
