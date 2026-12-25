@@ -1,4 +1,4 @@
-name: MVC scaffolds — Basic, Web Advanced, API JWT
+name: MVC scaffolds — Basic, Web Advanced, Doctrine, API JWT
 on:
   push:
     branches: [main]
@@ -20,6 +20,7 @@ jobs:
           bash tests/smoke-local-cli.sh
           bash tests/smoke-basic.sh
           bash tests/smoke-advanced.sh
+          bash tests/smoke-doctrine.sh --install
           bash tests/smoke-api-jwt.sh
           bash tests/smoke-database-drivers.sh
       - name: Test basic dependencies
@@ -52,7 +53,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        profile: [basic, advanced, api-jwt]
+        profile: [basic, advanced, doctrine, api-jwt]
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
@@ -77,3 +78,6 @@ jobs:
           composer check-platform-reqs
           test -f vendor/autoload.php
           php -r 'require "vendor/autoload.php";'
+      - name: Test Doctrine CRUD
+        if: matrix.profile == 'doctrine'
+        run: php ci_php85/tests/doctrine_test.php

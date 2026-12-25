@@ -1,6 +1,6 @@
 {
   "name": "mithridatem/mvc-script-generator",
-  "description": "Generateur Bash de projets MVC PHP (basic, advanced web et API JWT)",
+  "description": "Generateur Bash de projets MVC PHP (basic, advanced web, Doctrine ORM et API JWT)",
   "type": "library",
   "keywords": [
     "mvc",

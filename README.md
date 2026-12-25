@@ -1,4 +1,4 @@
-# Générateur MVC PHP — Basic / Advanced Web / API JWT
+# Générateur MVC PHP — Basic / Advanced Web / Doctrine / API JWT
 
 Générateur pédagogique avec [mithridatem/router](https://github.com/evaluationWeb/router-librairie), la librairie de validation et [mithridatem/autowiring](https://github.com/mithridatem/autowiring-library).
 
@@ -6,6 +6,7 @@ Générateur pédagogique avec [mithridatem/router](https://github.com/evaluatio
 |---|---|---|
 | `basic` | MVC minimal, routing | Aucune |
 | `advanced` | MVC Web avancé, DTO, services, repositories, middleware CSRF et RouteGroup | Session PHP + grants |
+| `doctrine` | Web avancé avec Doctrine ORM 3, console et exemple Note | Session PHP + grants |
 | `api-jwt` | API REST JSON, JWT Firebase, middleware d'authentification et RouteGroup | Bearer JWT + grants |
 
 Le profil `advanced` reprend [project_exemple/main](https://github.com/evaluationWeb/project_exemple/tree/main). Le profil `api-jwt` reprend [project_exemple/variant/api-jwt](https://github.com/evaluationWeb/project_exemple/tree/variant/api-jwt). Les adaptations propres au générateur sont conservées.
@@ -55,6 +56,7 @@ Cela fonctionne également lorsque Composer est installé sous `AppData/Roaming/
 # Créer un projet depuis le dossier courant
 mvc --profile basic --name demo_basic
 mvc --profile advanced --name demo_web
+mvc --profile doctrine --name demo_orm --db-driver sqlite
 mvc --profile api-jwt --name demo_api
 
 # Mise à jour et désinstallation du générateur
@@ -150,7 +152,7 @@ mvc --profile api-jwt --name demo_api --db-name demo_api
 
 Options communes : `--name`, `--profile`, `--target`, `--no-install`, `--db-driver`, `--db-host`, `--db-port`, `--db-name`, `--db-user`, `--configure-db`, `--help`.
 
-Le script refuse l'écrasement d'un projet existant. Le choix `--db-driver mysql|pgsql|sqlite` définit `DATABASE_DRIVER` dans `.env` (MySQL par défaut) ; le port par défaut PostgreSQL est 5432. Pour les deux profils avec schéma SQL, le script personnalise `db.sql` (MySQL) et `DATABASE_*`. Avec `--configure-db` (hors SQLite), le mot de passe est demandé en mode interactif sans être affiché. Le projet `api-jwt` reçoit automatiquement un secret JWT distinct et aléatoire (`random_bytes(32)`) dans `.env`, ignoré de Git et de permissions `600`.
+Le script refuse l'écrasement d'un projet existant. Le choix `--db-driver mysql|pgsql|sqlite` définit `DATABASE_DRIVER` dans `.env` (MySQL par défaut) ; le port par défaut PostgreSQL est 5432. Pour les trois profils avec schéma SQL, le script personnalise `db.sql` (MySQL) et `DATABASE_*`. Avec `--configure-db` (hors SQLite), le mot de passe est demandé en mode interactif sans être affiché. Le projet `api-jwt` reçoit automatiquement un secret JWT distinct et aléatoire (`random_bytes(32)`) dans `.env`, ignoré de Git et de permissions `600`.
 
 ## Démarrage
 
@@ -160,7 +162,20 @@ composer install
 php -S 127.0.0.1:8000 -t public
 ```
 
-Pour les profils avancés : importer `db.sql` (MySQL/MariaDB), `database/postgresql.sql` ou `database/sqlite.sql` selon le driver choisi, puis vérifier `.env`. SQLite utilise `DATABASE_PATH=var/database.sqlite`. Documentation détaillée dans chaque dossier `templates/<profil>/README.md`.
+Pour les profils avancés : importer `db.sql` (MySQL/MariaDB), `database/postgresql.sql` ou `database/sqlite.sql` selon le driver choisi, puis vérifier `.env`. SQLite utilise `DATABASE_PATH=var/database.sqlite`. Consulter le README du projet généré.
+
+## Profil Doctrine ORM
+
+```bash
+mvc --profile doctrine --name atelier_orm --db-driver sqlite
+cd atelier_orm
+php tests/doctrine_test.php
+php bin/doctrine orm:info
+```
+
+Le test CRUD nécessite `pdo_sqlite` et utilise une base temporaire. Le profil conserve les comptes PDO et les protections du profil Web. Le guide [DOCTRINE.md](templates/doctrine/DOCTRINE.md) explique comment créer la table `demo_note` et installer séparément le schéma des comptes. La génération ne modifie aucune base.
+
+Le générateur copie `templates/advanced` puis applique les fichiers de `templates/doctrine` avant de personnaliser le projet. Ce complément reprend [mvc_starter au commit b3b4ddd](https://github.com/mithridatem/mvc_starter/tree/b3b4ddd1ac733749bb7f29af0752003e116aa439). Lors des évolutions Web, vérifier aussi les fichiers communs remplacés par ce profil.
 
 ## Vérifications du générateur
 
@@ -169,6 +184,7 @@ bash tests/smoke-local-cli.sh
 bash tests/smoke-composer-global.sh
 bash tests/smoke-basic.sh
 bash tests/smoke-advanced.sh
+bash tests/smoke-doctrine.sh
 bash tests/smoke-api-jwt.sh
 bash tests/smoke-database-drivers.sh
 ```
@@ -185,7 +201,7 @@ Le profil `advanced` est synchronisé avec `mvc_starter/variant/web` : `render()
 
 La PHPDoc des méthodes utilitaires est incluse dans les projets générés. Le profil fournit les tests `tests/template_render_test.php` et `tests/auth_form_render_test.php` ; les exécuter après `composer install`.
 
-Ce rendu HTML est spécifique au profil `advanced` et n'est pas imposé aux autres profils.
+Ce rendu HTML est commun aux profils `advanced` et `doctrine`.
 
 ## Guides embarqués
 
@@ -193,19 +209,19 @@ Chaque projet généré contient un guide pratique dans `docs/guide-utilisation.
 
 ## Bootstrap léger synchronisé
 
-Les profils `advanced` et `api-jwt` reprennent désormais l'architecture validée dans les deux branches de `project_exemple` : un `public/index.php` minimal qui démarre `App\\Kernel\\Application`, une `RouterFactory` et un bootstrap/gestionnaire d'erreurs spécifiques au type d'application.
+Les profils `advanced`, `doctrine` et `api-jwt` reprennent désormais l'architecture validée dans les deux branches de `project_exemple` : un `public/index.php` minimal qui démarre `App\\Kernel\\Application`, une `RouterFactory` et un bootstrap/gestionnaire d'erreurs spécifiques au type d'application.
 
 Le profil `basic` reste minimal et n'utilise pas de conteneur d'injection. Les guides `docs/guide-utilisation.md` et les tests de bootstrap sont inclus dans les projets générés.
 
 ## Environnements et préparation à la production
 
-Les deux profils avancés sont alignés sur leurs branches de référence `project_exemple` : `RouteGroup`, protection CSRF générique pour le Web, héritage JWT/grants pour l'API et `EnvironmentLoader`.
+Les trois profils avancés sont alignés sur leurs branches de référence `project_exemple` : `RouteGroup`, protection CSRF générique pour le Web, héritage JWT/grants pour l'API et `EnvironmentLoader`.
 
 Chaque projet reçoit un fichier `.env` local, créé depuis `.env.example`, et ignoré par Git. `APP_ENV=dev` charge `.env` ; `APP_ENV=test` charge `.env.test` ; en **production**, définir `APP_ENV=prod` au niveau de l'hébergement et injecter les variables/secrets, sans fichier dotenv. Les guides embarqués `docs/environments.md` documentent la procédure. L'API génère un `JWT_SECRET` local et permet de configurer sa durée de vie avec `JWT_TTL_SECONDS`.
 
 ## Connexions PDO multi-bases (nouveauté)
 
-Les trois profils proposent désormais `ConnectionInterface`, `ConnectionFactory` et les implémentations `Mysql`, `Postgresql`, `Sqlite`. Le choix s'effectue à la génération ou dans le `.env` du projet :
+Les quatre profils proposent désormais `ConnectionInterface`, `ConnectionFactory` et les implémentations `Mysql`, `Postgresql`, `Sqlite`. Le choix s'effectue à la génération ou dans le `.env` du projet :
 
 ```bash
 mvc --profile basic --name demo_sqlite --db-driver sqlite
@@ -213,6 +229,6 @@ mvc --profile advanced --name demo_web_pg --db-driver pgsql --db-name demo_pg
 mvc --profile api-jwt --name demo_api --db-driver mysql --db-name demo_api
 ```
 
-MySQL/MariaDB reste le moteur par défaut et `Mysql::connectBdd()` reste disponible. Les deux profils avancés possèdent des schémas adaptés (MySQL dans `db.sql`, PostgreSQL dans `database/postgresql.sql`, SQLite dans `database/sqlite.sql`). Le profil basic reste utilisable sans base, sans conteneur et sans schéma imposé. Aucun changement de driver ne migre les données existantes.
+MySQL/MariaDB reste le moteur par défaut et `Mysql::connectBdd()` reste disponible. Les trois profils avancés possèdent des schémas adaptés (MySQL dans `db.sql`, PostgreSQL dans `database/postgresql.sql`, SQLite dans `database/sqlite.sql`). Le profil basic reste utilisable sans base, sans conteneur et sans schéma imposé. Aucun changement de driver ne migre les données existantes.
 
 Les guides `docs/databases.md` de chaque projet généré détaillent les extensions PHP et les commandes d'initialisation. Les tests du générateur incluent les trois drivers et un exercice SQLite sur une base temporaire.

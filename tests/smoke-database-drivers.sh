@@ -5,7 +5,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-for profile in basic advanced api-jwt; do
+for profile in basic advanced doctrine api-jwt; do
   for driver in mysql pgsql sqlite; do
     name="Test_${profile//-/_}_$driver"
     bash "$ROOT/bin/create-project.sh" --name "$name" --profile "$profile" \
