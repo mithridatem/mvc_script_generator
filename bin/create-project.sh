@@ -108,7 +108,6 @@ if [[ "$PROFILE" == "doctrine" ]]; then
   cp -R "$ROOT/templates/advanced" "$DEST"
   cp -R "$ROOT/templates/doctrine/." "$DEST/"
   printf '\n/var/doctrine/\n' >> "$DEST/.gitignore"
-  printf '\n## Doctrine ORM\n\nVoir le [guide Doctrine](DOCTRINE.md) pour le test SQLite et la création du schéma.\n' >> "$DEST/README.md"
 else
   cp -R "$ROOT/templates/$PROFILE" "$DEST"
 fi

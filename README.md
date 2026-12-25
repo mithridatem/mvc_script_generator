@@ -6,7 +6,7 @@ Générateur pédagogique avec [mithridatem/router](https://github.com/evaluatio
 |---|---|---|
 | `basic` | MVC minimal, routing | Aucune |
 | `advanced` | MVC Web avancé, DTO, services, repositories, middleware CSRF et RouteGroup | Session PHP + grants |
-| `doctrine` | Web avancé avec Doctrine ORM 3, console et exemple Note | Session PHP + grants |
+| `doctrine` | Web avancé avec Doctrine ORM 3, console et comptes User | Session PHP + grants |
 | `api-jwt` | API REST JSON, JWT Firebase, middleware d'authentification et RouteGroup | Bearer JWT + grants |
 
 Le profil `advanced` reprend [project_exemple/main](https://github.com/evaluationWeb/project_exemple/tree/main). Le profil `api-jwt` reprend [project_exemple/variant/api-jwt](https://github.com/evaluationWeb/project_exemple/tree/variant/api-jwt). Les adaptations propres au générateur sont conservées.
@@ -173,9 +173,9 @@ php tests/doctrine_test.php
 php bin/doctrine orm:info
 ```
 
-Le test CRUD nécessite `pdo_sqlite` et utilise une base temporaire. Le profil conserve les comptes PDO et les protections du profil Web. Le guide [DOCTRINE.md](templates/doctrine/DOCTRINE.md) explique comment créer la table `demo_note` et installer séparément le schéma des comptes. La génération ne modifie aucune base.
+Doctrine gère la table `user` pour l’inscription et la connexion. Le [guide Doctrine](templates/doctrine/DOCTRINE.md) présente la reprise des comptes existants et la création du schéma sur une base vide. Le test local utilise un fichier temporaire avec `pdo_sqlite`. La génération ne modifie aucune base.
 
-Le générateur copie `templates/advanced` puis applique les fichiers de `templates/doctrine` avant de personnaliser le projet. Ce complément reprend [mvc_starter au commit b3b4ddd](https://github.com/mithridatem/mvc_starter/tree/b3b4ddd1ac733749bb7f29af0752003e116aa439). Lors des évolutions Web, vérifier aussi les fichiers communs remplacés par ce profil.
+Le générateur copie `templates/advanced` puis applique les fichiers de `templates/doctrine` avant de personnaliser le projet. Ce complément reprend [mvc_starter au commit 6f1b090](https://github.com/mithridatem/mvc_starter/tree/6f1b0905966c045ab237338f0cc9ad5df447e3b3). Lors des évolutions Web, vérifier aussi les fichiers communs remplacés par ce profil.
 
 ## Vérifications du générateur
 
@@ -185,7 +185,7 @@ bash tests/smoke-composer-global.sh
 bash tests/smoke-basic.sh
 bash tests/smoke-advanced.sh
 bash tests/smoke-doctrine.sh
-# Ajouter --install pour tester le CRUD et les deux schémas avec pdo_sqlite.
+# Ajouter --install pour tester les comptes et les deux modes d’initialisation avec pdo_sqlite.
 bash tests/smoke-api-jwt.sh
 bash tests/smoke-database-drivers.sh
 ```

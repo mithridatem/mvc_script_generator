@@ -15,6 +15,11 @@ test -s src/Controller/LoginController.php
 test -s src/Database/DoctrineFactory.php
 test -s bin/doctrine
 test -s DOCTRINE.md
+test -s src/Entity/User.php
+test ! -e src/Entity/Note.php
+test ! -e src/Repository/NoteRepository.php
+grep -Fq 'EntityManagerInterface' src/Repository/UserRepository.php
+grep -Fq 'PDO $connect' ../DemoWeb/src/Repository/UserRepository.php
 grep -Fqx 'DATABASE_DRIVER=sqlite' .env
 grep -Fqx 'DATABASE_NAME=DemoOrm' .env
 grep -Fqx '/var/doctrine/' .gitignore
@@ -24,8 +29,8 @@ php -l bin/doctrine
 if [[ "${1:-}" == "--install" ]]; then
   composer install --no-interaction --prefer-dist
   for test in tests/*_test.php; do php "$test"; done
-  php -r '$db = new PDO("sqlite:var/database.sqlite"); $db->exec(file_get_contents("database/sqlite.sql"));'
+  php tests/security/reproduce_repository_leak.php
   php bin/doctrine orm:schema-tool:create
-  php -r '$db = new PDO("sqlite:var/database.sqlite"); foreach (["user", "demo_note"] as $table) { $db->query("SELECT * FROM \"$table\" LIMIT 1"); }'
+  php bin/doctrine orm:validate-schema
 fi
 echo 'Profil Doctrine OK'
