@@ -54,7 +54,7 @@ try {
     $registration = $container->get(UserService::class);
     $login = $container->get(LoginService::class);
     $email = 'ada@example.test';
-    $password = 'Exemple123!';
+    $password = bin2hex(random_bytes(12));
     $input = new RegisterUserInput('Ada', 'Lovelace', $email, $password, $password);
     checkOrm(isset($registration->register($input)['success']), 'Inscription impossible.');
     $em->clear();

@@ -4,7 +4,7 @@ L’entité [User](src/Entity/User.php) correspond à la table `user`. [UserRepo
 
 ## MySQL
 
-Configurer les variables `DATABASE_*` du fichier `.env` et installer `pdo_mysql`. Vérifier le mapping avec `php bin/doctrine orm:info`.
+Configurer les variables `DATABASE_*` du fichier `.env` et installer `pdo_mysql`.
 
 - **Table user existante** — Conserver les lignes et les identifiants. Tester la connexion avec un compte existant. Ne pas relancer la création du schéma.
 - **Nouvelle installation avec le script SQL** — Importer `db.sql` avec un compte autorisé à créer la base. La table est prête pour Doctrine.
@@ -14,6 +14,8 @@ Configurer les variables `DATABASE_*` du fichier `.env` et installer `pdo_mysql`
 php bin/doctrine orm:schema-tool:create --dump-sql
 php bin/doctrine orm:schema-tool:create
 ```
+
+Après initialisation, exécuter `php bin/doctrine orm:info` et vérifier que `App\Entity\User` est détectée.
 
 Le mapping conserve `id_user`, `hash_password`, `img_profil`, `grant`, `created_at` et `updated_at`. La liste publique des utilisateurs exclut le mot de passe haché et les droits.
 
