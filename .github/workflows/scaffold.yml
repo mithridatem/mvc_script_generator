@@ -22,6 +22,7 @@ jobs:
           tools: composer:v2
       - name: ShellCheck and classroom defaults
         run: |
+          composer validate --strict --no-check-publish
           shellcheck -S warning bin/create-project.sh install-local.sh script.sh tests/*.sh
           bash tests/classroom-defaults.sh
       - name: Smoke tests — all profiles
@@ -89,7 +90,8 @@ jobs:
           BIN_DIR="$(composer global config bin-dir --absolute)"
           "$BIN_DIR/mvc" --name ci_php85 --profile "$PROFILE" --no-install
           cd ci_php85
-          composer validate --strict --no-check-publish
+          # Les projets étudiants choisissent leur licence. Composer signale son absence.
+          composer validate --no-check-publish
           composer install --no-interaction --prefer-dist --no-progress --no-plugins --no-scripts
           composer audit --locked
           composer check-platform-reqs
