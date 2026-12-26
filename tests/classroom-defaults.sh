@@ -8,7 +8,8 @@ for profile in basic advanced doctrine api-jwt; do
   bash "$ROOT/script.sh" --name "$name" --profile "$profile" --target "$TMP" --no-install
   dir="$TMP/$name"
   if [[ "$profile" != basic ]]; then
-    grep -Fxq 'DATABASE_USERNAME=mvc_app' "$dir/.env"
+    grep -Fxq 'DATABASE_USERNAME=root' "$dir/.env"
+    grep -Fxq 'DATABASE_PASSWORD=' "$dir/.env"
   fi
   test ! -e "$dir/vendor"
   test "$(stat -c '%a' "$dir/.env")" = 600
@@ -20,6 +21,19 @@ for profile in basic advanced doctrine api-jwt; do
   done
   if git -C "$dir" check-ignore -q .env.example; then exit 1; fi
 done
+
+# Vérifier la priorité de --db-user et les valeurs hors du cas MySQL local.
+check_user() {
+  local name="$1" expected="$2"
+  shift 2
+  bash "$ROOT/script.sh" --name "$name" --profile doctrine --target "$TMP" --no-install "$@"
+  grep -Fxq "DATABASE_USERNAME=$expected" "$TMP/$name/.env"
+}
+check_user laragon root --db-host localhost
+check_user loopback root --db-host ::1
+check_user custom eleve --db-user eleve --db-host localhost
+check_user remote mvc_app --db-host db.example.test
+check_user postgres mvc_app --db-driver pgsql
 
 # L'installation automatique doit aussi fonctionner avec les plugins et scripts désactivés.
 bash "$ROOT/script.sh" --name test_auto --profile basic --target "$TMP"

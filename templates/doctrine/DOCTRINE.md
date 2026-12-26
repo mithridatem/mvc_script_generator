@@ -4,7 +4,7 @@ L’entité [User](src/Entity/User.php) correspond à la table `user`. [UserRepo
 
 ## MySQL
 
-Configurer les variables `DATABASE_*` du fichier `.env` avec un compte applicatif dédié et installer `pdo_mysql`. Réserver les opérations de schéma à un autre compte, dans un [terminal séparé](https://github.com/mithridatem/mvc_script_generator/blob/main/docs/securite-tp.md#4-cas-des-ateliers-doctrine).
+Installer `pdo_mysql` et vérifier les variables `DATABASE_*` du fichier `.env`. Sous Laragon, le compte MySQL local par défaut est `root`. Sur un serveur partagé, utiliser un compte applicatif dédié et réserver les opérations de schéma à un autre compte, dans un [terminal séparé](https://github.com/mithridatem/mvc_script_generator/blob/main/docs/securite-tp.md#4-cas-des-ateliers-doctrine).
 
 - **Table user existante** — Conserver les lignes et les identifiants. Tester la connexion avec un compte existant. Ne pas relancer la création du schéma.
 - **Nouvelle installation avec le script SQL** — Importer `db.sql` avec un compte autorisé à créer la base. La table est prête pour Doctrine.

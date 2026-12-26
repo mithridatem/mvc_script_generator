@@ -12,7 +12,7 @@ DB_DRIVER="mysql"
 DB_HOST="127.0.0.1"
 DB_PORT="3306"
 DB_NAME=""
-DB_USER="mvc_app"
+DB_USER=""
 CONFIGURE_DB="no"
 DB_PORT_EXPLICIT="no"
 
@@ -23,8 +23,9 @@ Usage: mvc [--name NOM] [--profile basic|advanced|doctrine|api-jwt] [--target DO
                       [--db-name BASE] [--db-user UTILISATEUR] [--db-driver mysql|pgsql|sqlite] [--configure-db]
 Quatre profils : basic (router seul), advanced (Web session + CSRF), doctrine (Web + Doctrine ORM) ou api-jwt (API Bearer JWT).
 --configure-db demande le mot de passe sans affichage (uniquement en mode interactif).
-Compte applicatif par défaut : mvc_app. Utiliser --db-user pour un compte dédié existant.
-Sans --configure-db, compléter DATABASE_PASSWORD dans le .env généré.
+MySQL local (Laragon) utilise root par défaut. Pour MySQL distant et PostgreSQL, le défaut est mvc_app.
+Utiliser --db-user pour choisir un autre compte.
+Sans --configure-db, DATABASE_PASSWORD reste vide dans le .env généré.
 Pour sqlite, initialiser database/sqlite.sql ; pour PostgreSQL, database/postgresql.sql.
 USAGE
 }
@@ -82,6 +83,12 @@ fi
 
 if [[ "$PROFILE" != "basic" ]]; then
   DB_NAME="${DB_NAME:-$NAME}"
+  if [[ -z "$DB_USER" ]]; then
+    case "$DB_DRIVER/$DB_HOST" in
+      mysql/127.0.0.1|mysql/localhost|mysql/::1) DB_USER="root" ;;
+      *) DB_USER="mvc_app" ;;
+    esac
+  fi
   if [[ ! "$DB_HOST" =~ ^[a-zA-Z0-9_.:-]+$ ||
         ! "$DB_PORT" =~ ^[0-9]{1,5}$ ||
         ! "$DB_NAME" =~ ^[a-zA-Z][a-zA-Z0-9_]*$ ||
@@ -107,7 +114,7 @@ if [[ "$CONFIGURE_DB" == "yes" && ! -t 0 ]]; then
 fi
 
 if [[ "$PROFILE" != "basic" && "$DB_DRIVER" != "sqlite" && "$DB_USER" == "root" ]]; then
-  echo "Attention : préférez un compte dédié à ce projet avec --db-user." >&2
+  echo "Réservez root aux TP locaux isolés. Sur un serveur partagé, utilisez --db-user avec un compte dédié." >&2
 fi
 
 # Réserver un dossier neuf et privé avant toute copie ou écriture de secret.

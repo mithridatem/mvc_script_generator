@@ -44,42 +44,41 @@ Ouvrez [le formulaire de bienvenue](http://127.0.0.1:8000/bonjour) et saisissez 
 
 ### Préparer MySQL pour les trois autres profils
 
-Le formateur prépare [une base par stagiaire et les droits MySQL](docs/securite-tp.md). Les exemples supposent une base locale `tp01` sur `127.0.0.1:3306` et un compte applicatif `mvc_app`. Adaptez `--db-name` et `--db-user` aux valeurs reçues. Le générateur ne crée ni compte ni base MySQL.
+**Avec Laragon sur un poste individuel**, démarrez MySQL et créez une base de TP vide nommée `tp01`. Les commandes ci-dessous utilisent `root` sur `127.0.0.1:3306`. Si votre compte local a un mot de passe, ajoutez `--configure-db` à la commande `mvc`. Sinon, laissez `DATABASE_PASSWORD` vide. Le générateur ne crée ni compte ni base MySQL.
 
-Vérifiez que `php --ri pdo_mysql` affiche le pilote. Avec `--configure-db`, saisissez uniquement le mot de passe du compte applicatif. **Ne placez aucun accès d’administration dans le projet.** Pour travailler sans serveur MySQL, voir [la variante SQLite](#3-personnaliser-la-génération).
+Vérifiez que `php --ri pdo_mysql` affiche le pilote. **Sur un serveur partagé**, utilisez [un compte dédié](docs/securite-tp.md) et ajoutez par exemple `--db-host serveur-tp --db-user mvc_app --configure-db`. Adaptez le nom de la base et les identifiants aux valeurs reçues. Pour travailler sans serveur MySQL, voir [la variante SQLite](#3-personnaliser-la-génération).
 
 ### Advanced
 
 ```bash
-mvc --profile advanced --name demo_web --db-driver mysql --db-name tp01 --db-user mvc_app --configure-db
+mvc --profile advanced --name demo_web --db-name tp01
 cd demo_web
 php -S 127.0.0.1:8000 -t public
 ```
 
-La table `user` doit avoir été préparée par le formateur à partir de `db.sql`. Ouvrez [l’inscription](http://127.0.0.1:8000/register), créez un compte puis testez [la connexion](http://127.0.0.1:8000/login).
+Si la table `user` est absente, importez le fichier `db.sql` du projet dans MySQL avant le premier essai. Ouvrez [l’inscription](http://127.0.0.1:8000/register), créez un compte puis testez [la connexion](http://127.0.0.1:8000/login).
 
 ### Créer un projet Doctrine avec MySQL
 
 ```bash
-mvc --profile doctrine --name demo_orm --db-driver mysql --db-name tp01 --db-user mvc_app --configure-db
+mvc --profile doctrine --name demo_orm --db-name tp01
 cd demo_orm
 php bin/doctrine orm:info
-php -S 127.0.0.1:8000 -t public
 ```
 
-La commande `orm:info` doit afficher `App\Entity\User`. Si la table `user` existe, conservez vos comptes. Sinon, créez la table **avant la première inscription**, en suivant [la procédure Doctrine sur base vide](docs/securite-tp.md#4-cas-des-ateliers-doctrine) avec le compte de schéma dans un terminal séparé. Ne cumulez pas cette procédure avec l’import de `db.sql`.
+La commande `orm:info` doit afficher `App\Entity\User`. Si la table `user` existe, conservez vos comptes. Sur une base vide sous Laragon, lancez `php bin/doctrine orm:schema-tool:create` **avant de démarrer le serveur PHP**. Si les droits sont séparés, suivez [la procédure du compte de schéma](docs/securite-tp.md#4-cas-des-ateliers-doctrine). Ne cumulez pas cette procédure avec l’import de `db.sql`.
 
-Testez [l’inscription](http://127.0.0.1:8000/register) et [la connexion](http://127.0.0.1:8000/login). Pour ajouter des entités, poursuivez avec le [tutoriel ManyToOne et ManyToMany](#relations-doctrine-avec-manytoone-et-manytomany).
+Démarrez ensuite le serveur avec `php -S 127.0.0.1:8000 -t public`. Testez [l’inscription](http://127.0.0.1:8000/register) et [la connexion](http://127.0.0.1:8000/login). Pour ajouter des entités, poursuivez avec le [tutoriel ManyToOne et ManyToMany](#relations-doctrine-avec-manytoone-et-manytomany).
 
 ### API-JWT
 
 ```bash
-mvc --profile api-jwt --name demo_api --db-driver mysql --db-name tp01 --db-user mvc_app --configure-db
+mvc --profile api-jwt --name demo_api --db-name tp01
 cd demo_api
 php -S 127.0.0.1:8000 -t public
 ```
 
-Avec la table `user` préparée par le formateur, ouvrez [la route protégée /api/profile](http://127.0.0.1:8000/api/profile). **Sans jeton, la réponse HTTP 401 est attendue.** Le script SQL ne crée aucun compte de démonstration.
+Si la table `user` est absente, importez le fichier `db.sql` du projet dans MySQL. Ouvrez [la route protégée /api/profile](http://127.0.0.1:8000/api/profile). **Sans jeton, la réponse HTTP 401 est attendue.** Le script SQL ne crée aucun compte de démonstration.
 
 Pour réutiliser un compte de test créé avec `advanced`, utilisez la même base de TP sans réimporter `db.sql`. Le compte doit avoir le rôle `ROLE_USER`. Envoyez son adresse et son mot de passe en JSON à `POST /api/login`, puis le jeton reçu à `GET /api/profile`. Voir les [exemples de requêtes](templates/api-jwt/README.md#requêtes).
 
@@ -95,8 +94,8 @@ Pour réutiliser un compte de test créé avec `advanced`, utilisez la même bas
 | `--no-install` | Reporter l’installation des dépendances. Exécuter ensuite `composer install --no-plugins --no-scripts` dans le projet. |
 | `--db-driver mysql`, `pgsql` ou `sqlite` | Choisir le moteur. MySQL est utilisé par défaut. |
 | `--db-name bibliotheque` | Choisir une base différente du nom du projet, par exemple pour réutiliser les comptes Web dans l’API. |
-| `--db-host`, `--db-port`, `--db-user` | Adapter la connexion au serveur. Le compte par défaut des profils avec authentification est `mvc_app`. |
-| `--configure-db` | Saisir le mot de passe sans l’afficher. Sans cette option, compléter `DATABASE_PASSWORD` dans `.env`. |
+| `--db-host`, `--db-port`, `--db-user` | Adapter la connexion au serveur. MySQL utilise `root` sur `127.0.0.1`, `localhost` ou `::1`. MySQL distant et PostgreSQL utilisent `mvc_app`. |
+| `--configure-db` | Saisir le mot de passe sans l’afficher. Sans cette option, `DATABASE_PASSWORD` reste vide dans `.env`. |
 
 <details>
 <summary>Utiliser SQLite ou PostgreSQL</summary>
@@ -179,14 +178,14 @@ Dans cet atelier, deux livres partagent le même éditeur. Les deux appartiennen
 
 ### 1. Préparer un projet d’exercice
 
-Utiliser une **base MySQL dédiée à l’atelier**. Si vous avez déjà un projet Doctrine avec la table `user`, passez à l’étape 2. Sinon, faites préparer une base vide par le formateur et générez le projet depuis le dossier parent. Adaptez `tp01` et `mvc_app` à votre poste.
+Utiliser une **base MySQL dédiée à l’atelier**. Si vous avez déjà un projet Doctrine avec la table `user`, passez à l’étape 2. Sinon, préparez une base vide et générez le projet depuis le dossier parent. Cet exemple reprend la configuration Laragon avec `tp01`.
 
 ```bash
-mvc --profile doctrine --name atelier_relations --db-driver mysql --db-name tp01 --db-user mvc_app --configure-db
+mvc --profile doctrine --name atelier_relations --db-name tp01
 cd atelier_relations
 ```
 
-Dans un [terminal réservé au compte de schéma](docs/securite-tp.md#4-cas-des-ateliers-doctrine), exécuter `php bin/doctrine orm:schema-tool:create` sur la base vide. Conservez la table `user` ainsi créée. Tous les chemins suivants sont relatifs à la racine du projet généré.
+Sous Laragon ou dans un [terminal réservé au compte de schéma](docs/securite-tp.md#4-cas-des-ateliers-doctrine) si les droits sont séparés, exécutez `php bin/doctrine orm:schema-tool:create` sur la base vide. Conservez la table `user` ainsi créée. Tous les chemins suivants sont relatifs à la racine du projet généré.
 
 ### 2. Créer les entités Publisher et Category
 
@@ -330,7 +329,7 @@ Dans la table de liaison, `JoinColumn` désigne la clé du livre et `InverseJoin
 
 ### 4. Contrôler le SQL et ajouter les tables
 
-Utilisez le [terminal du compte de schéma](docs/securite-tp.md#4-cas-des-ateliers-doctrine) pour cette étape uniquement.
+Si les droits sont séparés, utilisez le [terminal du compte de schéma](docs/securite-tp.md#4-cas-des-ateliers-doctrine) pour cette étape uniquement.
 
 ```bash
 php bin/doctrine orm:info
@@ -350,7 +349,7 @@ php bin/doctrine orm:validate-schema
 
 ### 5. Enregistrer et relire les relations
 
-Revenez au terminal du compte applicatif avant d’exécuter le script.
+Si vous avez changé de terminal, revenez à celui du compte applicatif avant d’exécuter le script.
 
 Créer `relations.php` à la racine du projet, à côté de `composer.json` et hors du dossier `public`. Ce script réutilise le conteneur de l’application. Exécuter `persist()` pour chacun des cinq nouveaux objets car les relations ne déclarent pas de persistance en cascade.
 
