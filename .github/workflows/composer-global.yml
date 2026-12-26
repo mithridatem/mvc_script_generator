@@ -8,6 +8,8 @@ on:
       - bin/**
       - templates/**
       - tests/smoke-composer-global.sh
+      - tests/smoke-powershell.ps1
+      - .gitattributes
       - .github/workflows/composer-global.yml
   pull_request:
     paths:
@@ -15,6 +17,8 @@ on:
       - bin/**
       - templates/**
       - tests/smoke-composer-global.sh
+      - tests/smoke-powershell.ps1
+      - .gitattributes
       - .github/workflows/composer-global.yml
 
 jobs:
@@ -37,3 +41,19 @@ jobs:
         run: composer validate --no-check-publish
       - name: Verify Composer global command and generated projects
         run: bash tests/smoke-composer-global.sh
+
+  windows-powershell:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shell: [powershell, pwsh]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          tools: composer:v2
+      - name: Test Composer mvc.bat with PowerShell
+        shell: ${{ matrix.shell }}
+        run: ./tests/smoke-powershell.ps1

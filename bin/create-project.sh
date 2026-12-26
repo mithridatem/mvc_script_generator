@@ -16,7 +16,7 @@ DB_PORT_EXPLICIT="no"
 
 usage() {
   cat <<'USAGE'
-Usage: bash script.sh [--name NOM] [--profile basic|advanced|doctrine|api-jwt] [--target DOSSIER]
+Usage: mvc [--name NOM] [--profile basic|advanced|doctrine|api-jwt] [--target DOSSIER]
                       [--no-install] [--db-host HOTE] [--db-port PORT]
                       [--db-name BASE] [--db-user UTILISATEUR] [--db-driver mysql|pgsql|sqlite] [--configure-db]
 Quatre profils : basic (router seul), advanced (Web session + CSRF), doctrine (Web + Doctrine ORM) ou api-jwt (API Bearer JWT).
