@@ -7,7 +7,7 @@ Le package [mithridatem/mvc-script-generator](https://packagist.org/packages/mit
 - PHP 8.2 ou supérieur
 - Composer 2
 - Bash sous Linux et macOS, ou Git for Windows sous Windows (PowerShell et Git Bash)
-- MySQL/MariaDB pour les projets générés avec les profils `advanced` et `api-jwt`
+- Pour `advanced`, `doctrine` et `api-jwt`, le pilote PDO du moteur choisi (MySQL/MariaDB, PostgreSQL ou SQLite)
 
 ## 1. Installation globale
 
@@ -40,7 +40,7 @@ mvc --help
 
 Pour les sessions suivantes, ajouter le dossier contenu dans `$bin` à la variable **Path** de votre compte Windows. L’installation locale par `install-local.sh` fournit un lanceur Bash. Utiliser Composer pour obtenir `mvc.bat`, ou exécuter `php .\bin\mvc --help` directement depuis un clone du dépôt.
 
-Si Windows affiche `WSL ... execvpe(/bin/bash) failed`, vérifier avec `Get-Command mvc -All` que le premier résultat correspond au lanceur Composer à jour. La version 1.7.0 appelait encore le premier Bash du PATH. Après publication de la correction, mettre à jour le package avec `composer global update mithridatem/mvc-script-generator`.
+Si Windows affiche `WSL ... execvpe(/bin/bash) failed`, vérifier avec `Get-Command mvc -All` que le premier résultat correspond au lanceur Composer à jour. La version 1.7.0 appelait encore le premier Bash du PATH. Mettre à jour le package avec `composer global update mithridatem/mvc-script-generator`.
 
 Le nouveau lanceur recherche Git dans les emplacements habituels et à partir de `git.exe` dans le PATH. Pour une installation personnalisée, préciser le chemin complet de l’exécutable de Git for Windows dans la session courante.
 
@@ -133,9 +133,12 @@ Depuis n'importe quel dossier :
 ```bash
 mvc --help
 mvc --profile basic --name demo_basic
-mvc --profile advanced --name demo_web
-mvc --profile api-jwt --name demo_api
+mvc --profile advanced --name demo_web --configure-db
+mvc --profile doctrine --name demo_orm --configure-db
+mvc --profile api-jwt --name demo_api --configure-db
 ```
+
+Voir [les étapes de démarrage pour chaque profil](../README.md#2-créer-et-lancer-un-projet) pour initialiser la base et vérifier le résultat.
 
 Sans `--profile`, le profil est proposé en mode interactif ; sans `--name`, le nom est demandé. `--target /chemin/vers/dossier` permet de définir le dossier parent, qui doit déjà exister.
 
