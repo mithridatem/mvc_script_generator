@@ -1,5 +1,5 @@
 $ErrorActionPreference = 'Stop'
-$root = Split-Path -Parent $PSScriptRoot
+$root = (Split-Path -Parent $PSScriptRoot).Replace('\', '/')
 $work = Join-Path ([System.IO.Path]::GetTempPath()) ("mvc test " + [guid]::NewGuid())
 $oldMirror = $env:COMPOSER_MIRROR_PATH_REPOS
 $oldHome = $env:COMPOSER_HOME

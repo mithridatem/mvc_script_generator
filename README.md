@@ -15,11 +15,30 @@ Le profil `advanced` reprend [project_exemple/main](https://github.com/evaluatio
 
 ## Prérequis
 
-PHP 8.2+, Composer 2 et Bash (Linux/macOS/Git Bash). Pour les fonctionnalités SQL, installer l'extension PDO du moteur choisi : `pdo_mysql`, `pdo_pgsql` ou `pdo_sqlite`. Le profil `basic` fonctionne sans base de données.
+PHP 8.2+, Composer 2 et Bash. Sous Windows, installer Git for Windows et utiliser PowerShell ou Git Bash. Pour les fonctionnalités SQL, installer l'extension PDO du moteur choisi : `pdo_mysql`, `pdo_pgsql` ou `pdo_sqlite`. Le profil `basic` fonctionne sans base de données.
 
 ## Installation globale avec Composer (recommandée)
 
-Le générateur est publié sur **[Packagist](https://packagist.org/packages/mithridatem/mvc-script-generator)**. Composer installe la commande `mvc` ; **le moteur reste entièrement en Bash**.
+Le générateur est publié sur **[Packagist](https://packagist.org/packages/mithridatem/mvc-script-generator)**. Composer installe la commande `mvc`. Son lanceur PHP transmet les arguments au moteur Bash.
+
+### Windows avec PowerShell
+
+Installer **Git for Windows** avec PHP 8.2+ et Composer 2. Le lanceur PHP de `mvc` démarre directement le Bash fourni par Git. Vous pouvez rester dans Windows PowerShell 5.1 ou PowerShell 7 sans installer WSL.
+
+```powershell
+composer global require mithridatem/mvc-script-generator
+$bin = composer global config bin-dir --absolute
+$env:Path = "$bin;$env:Path"
+Get-Command mvc
+mvc --help
+mvc --profile doctrine --name atelier_orm --db-driver mysql --configure-db
+```
+
+L’ajout au `Path` vaut pour le terminal courant. Pour le conserver, ajouter le dossier affiché par `composer global config bin-dir --absolute` au **Path utilisateur** de Windows et rouvrir PowerShell. Le fichier `mvc.bat` est créé par Composer.
+
+Pour un dossier parent existant dont le chemin contient des espaces, utiliser par exemple `--target "C:\Mes projets"`. Si Git est installé dans un dossier personnalisé, consulter [le dépannage PowerShell](docs/installation-composer.md#powershell-sous-windows).
+
+### Bash et Git Bash
 
 ```bash
 composer global require mithridatem/mvc-script-generator
@@ -173,14 +192,14 @@ Le profil `doctrine` fournit une application Web avec inscription, connexion, se
 
 ### 1. Vérifier les outils
 
-Installer d’abord le générateur en suivant l’une des procédures ci-dessus. Sous Windows, ouvrir **Git Bash**. Démarrer MySQL et vérifier que le PHP du terminal dispose de `pdo_mysql`.
+Installer d’abord le générateur en suivant l’une des procédures ci-dessus. Sous Windows, ouvrir **PowerShell** ou **Git Bash**. Démarrer MySQL et vérifier que le PHP du terminal dispose de `pdo_mysql`.
 
 ```bash
 mvc --help
 php --ri pdo_mysql
 ```
 
-**Version du générateur.** La version `v1.6.0` utilise encore l’entité de démonstration `Note`. Pour connaître la version installée avec Composer, exécuter `composer global show mithridatem/mvc-script-generator`. Avec une copie locale du dépôt contenant `templates/doctrine/src/Entity/User.php`, remplacer `mvc` par `bash ~/tools/mvc_script_generator/script.sh` dans la commande suivante. Adapter le chemin si nécessaire. Une mise à jour du générateur ne modifie pas les projets déjà créés.
+**Version du générateur.** La version `v1.6.0` utilise encore l’entité de démonstration `Note`. Pour connaître la version installée avec Composer, exécuter `composer global show mithridatem/mvc-script-generator`. Avec une copie locale du dépôt contenant `templates/doctrine/src/Entity/User.php`, remplacer `mvc` par `php ~/tools/mvc_script_generator/bin/mvc` dans Bash ou `php "$HOME\tools\mvc_script_generator\bin\mvc"` dans PowerShell. Adapter le chemin si nécessaire. Une mise à jour du générateur ne modifie pas les projets déjà créés.
 
 ### 2. Générer l’application
 
@@ -205,7 +224,7 @@ Les fichiers `src/Entity/User.php` et `DOCTRINE.md` doivent être présents. Si 
 - **La base n’existe pas encore.** Depuis le dossier du projet, importer `db.sql` dans phpMyAdmin ou utiliser le client MySQL avec un compte autorisé à créer la base. Le script crée la base et la table `user`.
 
   ```bash
-  mysql -h 127.0.0.1 -P 3306 -u root -p < db.sql
+  mysql -h 127.0.0.1 -P 3306 -u root -p -e "source db.sql"
   ```
 
 - **La base existe et elle est vide.** Vérifier `DATABASE_NAME` dans `.env`. Afficher le SQL, puis créer la table avec Doctrine.
@@ -265,7 +284,7 @@ Dans cet atelier, deux livres partagent le même éditeur. Les deux appartiennen
 
 ### 1. Préparer un projet d’exercice
 
-Utiliser une **base MySQL dédiée à l’atelier**. Si vous avez suivi [la création du projet Doctrine](#créer-un-projet-doctrine-avec-mysql) et que seule la table `user` existe dans votre base de test, passez à l’étape 2. Sinon, lancez ces commandes dans Git Bash depuis le dossier parent. Il faut un compte MySQL autorisé à créer une base. Adaptez les identifiants MySQL à votre installation.
+Utiliser une **base MySQL dédiée à l’atelier**. Si vous avez suivi [la création du projet Doctrine](#créer-un-projet-doctrine-avec-mysql) et que seule la table `user` existe dans votre base de test, passez à l’étape 2. Sinon, lancez ces commandes depuis le dossier parent dans Bash ou PowerShell. Il faut un compte MySQL autorisé à créer une base. Adaptez les identifiants MySQL à votre installation.
 
 ```bash
 mvc --profile doctrine --name atelier_relations --db-driver mysql --configure-db
