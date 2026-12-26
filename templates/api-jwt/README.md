@@ -1,5 +1,7 @@
 # MVC API JWT — Routing + Validation + Autowiring + Firebase JWT
 
+**En TP.** Lancez le serveur sur `127.0.0.1` avec un compte standard. Conservez `.env` dans votre dossier privé et excluez-le des remises. Pour MySQL, utilisez les identifiants applicatifs fournis par le formateur. Les opérations de création ou modification du schéma nécessitent un compte séparé.
+
 ## Guide pas à pas
 
 Après génération, consulter **[docs/guide-utilisation.md](docs/guide-utilisation.md)** pour comprendre le parcours des requêtes, le rôle des composants et ajouter une fonctionnalité pas à pas.
@@ -13,9 +15,9 @@ Le générateur crée un `.env` local avec un JWT_SECRET aléatoire ; le fichier
 ## Installation
 
 ```sh
-composer install
+composer install --no-plugins --no-scripts
 # Vérifier les paramètres DATABASE_* et JWT_* dans .env
-# Importer db.sql dans MySQL/MariaDB
+# Demander au formateur de préparer la table user si elle est absente.
 php -S 127.0.0.1:8000 -t public
 ```
 

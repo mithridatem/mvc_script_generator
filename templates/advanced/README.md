@@ -1,5 +1,7 @@
 # MVC Advanced — Web : sessions PHP + protection CSRF
 
+**En TP.** Lancez le serveur sur `127.0.0.1` avec un compte standard. Conservez `.env` dans votre dossier privé et excluez-le des remises. Pour MySQL, utilisez les identifiants applicatifs fournis par le formateur. Les opérations de création ou modification du schéma nécessitent un compte séparé.
+
 ## Guide pas à pas
 
 Après génération, consulter **[docs/guide-utilisation.md](docs/guide-utilisation.md)** pour comprendre le parcours des requêtes, le rôle des composants et ajouter une fonctionnalité pas à pas.
@@ -15,9 +17,9 @@ Il utilise `mithridatem/router`, `mithridatem/validation` et `mithridatem/autowi
 ## Installer
 
 ```bash
-composer install
+composer install --no-plugins --no-scripts
 # Configurer le fichier .env généré (notamment DATABASE_PASSWORD)
-# Importer db.sql dans MySQL/MariaDB
+# Demander au formateur de préparer la table user si elle est absente.
 php -S 127.0.0.1:8000 -t public
 ```
 

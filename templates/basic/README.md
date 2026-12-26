@@ -1,5 +1,7 @@
 # MVC Basic
 
+**En TP.** Lancez le serveur sur `127.0.0.1` avec un compte standard. Conservez `.env` dans votre dossier privé et excluez-le des remises. Aucune base de données requise.
+
 ## Guide pas à pas
 
 Après génération, consulter **[docs/guide-utilisation.md](docs/guide-utilisation.md)** pour comprendre le parcours des requêtes, le rôle des composants et ajouter une fonctionnalité pas à pas.
@@ -7,7 +9,7 @@ Après génération, consulter **[docs/guide-utilisation.md](docs/guide-utilisat
 Ce projet utilise `mithridatem/router` et `vlucas/phpdotenv` : pas de conteneur ni de librairie de validation.
 
 ```sh
-composer install
+composer install --no-plugins --no-scripts
 php -S 127.0.0.1:8000 -t public
 ```
 

@@ -19,10 +19,13 @@ jobs:
         with:
           php-version: '8.3'
           extensions: pdo_mysql, pdo_pgsql, pdo_sqlite, mbstring, intl
-          tools: composer:v2
+          tools: composer:v2, phpstan:2
       - name: ShellCheck and classroom defaults
         run: |
           composer validate --strict --no-check-publish
+          php -l bin/mvc
+          php -l bin/write-secrets.php
+          phpstan analyse --level=1 --no-progress bin/mvc bin/write-secrets.php
           shellcheck -S warning bin/create-project.sh install-local.sh script.sh tests/*.sh
           bash tests/classroom-defaults.sh
       - name: Smoke tests — all profiles

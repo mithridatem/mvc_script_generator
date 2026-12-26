@@ -10,6 +10,7 @@ for profile in basic advanced doctrine api-jwt; do
   if [[ "$profile" != basic ]]; then
     grep -Fxq 'DATABASE_USERNAME=mvc_app' "$dir/.env"
   fi
+  test ! -e "$dir/vendor"
   test "$(stat -c '%a' "$dir/.env")" = 600
   test "$(stat -c '%a' "$dir")" = 700
   test ! -e "$dir/.env.bak"
@@ -20,7 +21,12 @@ for profile in basic advanced doctrine api-jwt; do
   if git -C "$dir" check-ignore -q .env.example; then exit 1; fi
 done
 
-# Vérifier la saisie masquée sans utiliser de vrai secret.
+# L'installation automatique doit aussi fonctionner avec les plugins et scripts désactivés.
+bash "$ROOT/script.sh" --name test_auto --profile basic --target "$TMP"
+test -f "$TMP/test_auto/composer.lock"
+test -f "$TMP/test_auto/vendor/autoload.php"
+
+# Vérifier l'écriture et la relecture d'un secret éphémère avec des caractères spéciaux.
 cd "$TMP/test_advanced"
 composer install --no-plugins --no-scripts --no-interaction --prefer-dist
 sample="$(php -r 'echo bin2hex(random_bytes(16)), chr(36), chr(123), "HOME}", chr(34), chr(92), " # ";')"

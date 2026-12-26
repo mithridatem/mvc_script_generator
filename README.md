@@ -9,6 +9,8 @@ Choisissez un profil, créez votre projet avec `mvc`, puis lancez le serveur PHP
 | Développer le même site avec des entités et un ORM | [`doctrine`](#créer-un-projet-doctrine-avec-mysql) | Doctrine ORM 3 |
 | Créer une API JSON avec authentification par jeton | [`api-jwt`](#api-jwt) | PDO et JWT |
 
+[Sécurité des TP](SECURITY.md) · [Préparation des postes](docs/securite-tp.md)
+
 **Première utilisation ?** Commencez par `basic`. Pour les autres profils, consultez d’abord [la préparation de MySQL](#préparer-mysql-pour-les-trois-autres-profils).
 
 ## 1. Installer le générateur
@@ -26,7 +28,7 @@ Si `mvc` est introuvable, ajoutez au `PATH` le dossier indiqué par `composer gl
 
 ## 2. Créer et lancer un projet
 
-Ouvrez le dossier qui accueillera le projet et **choisissez un seul exemple**. Exécutez les commandes ligne par ligne pour répondre aux invites. Le générateur crée le sous-dossier, prépare le fichier local `.env` et lance `composer install`. Il refuse d’écraser un dossier existant.
+Ouvrez le dossier qui accueillera le projet et **choisissez un seul exemple**. Exécutez les commandes ligne par ligne pour répondre aux invites. Le générateur crée le sous-dossier, prépare le fichier local `.env` et lance `composer install --no-plugins --no-scripts`. Il refuse d’écraser un dossier existant.
 
 Pour choisir le profil en mode interactif, tapez `mvc` et suivez les invites. Dans ce cas, adaptez les noms de dossier et de base des exemples et renseignez le mot de passe dans `.env`.
 
@@ -42,49 +44,44 @@ Ouvrez [le formulaire de bienvenue](http://127.0.0.1:8000/bonjour) et saisissez 
 
 ### Préparer MySQL pour les trois autres profils
 
-Démarrez MySQL et vérifiez que `php --ri pdo_mysql` affiche le pilote. Les exemples utilisent un serveur local sur `127.0.0.1:3306` et un compte `root` autorisé à créer une base. Adaptez `--db-user` et `-u` si nécessaire. Le générateur demande le mot de passe pour `.env`, puis le client `mysql` le redemande pour créer la base.
+Le formateur prépare [une base par stagiaire et les droits MySQL](docs/securite-tp.md). Les exemples supposent une base locale `tp01` sur `127.0.0.1:3306` et un compte applicatif `mvc_app`. Adaptez `--db-name` et `--db-user` aux valeurs reçues. Le générateur ne crée ni compte ni base MySQL.
 
-**Vous utilisez phpMyAdmin ?** Remplacez la commande `mysql` par l’opération indiquée sous chaque exemple, puis reprenez à la ligne suivante.
+Vérifiez que `php --ri pdo_mysql` affiche le pilote. Avec `--configure-db`, saisissez uniquement le mot de passe du compte applicatif. **Ne placez aucun accès d’administration dans le projet.** Pour travailler sans serveur MySQL, voir [la variante SQLite](#3-personnaliser-la-génération).
 
 ### Advanced
 
 ```bash
-mvc --profile advanced --name demo_web --db-driver mysql --db-user root --configure-db
+mvc --profile advanced --name demo_web --db-driver mysql --db-name tp01 --db-user mvc_app --configure-db
 cd demo_web
-mysql -h 127.0.0.1 -P 3306 -u root -p -e "source db.sql"
 php -S 127.0.0.1:8000 -t public
 ```
 
-En alternative à la commande `mysql`, importez `demo_web/db.sql` dans phpMyAdmin. Il crée la base `demo_web` et la table `user`. Ouvrez [l’inscription](http://127.0.0.1:8000/register), créez un compte puis testez [la connexion](http://127.0.0.1:8000/login).
+La table `user` doit avoir été préparée par le formateur à partir de `db.sql`. Ouvrez [l’inscription](http://127.0.0.1:8000/register), créez un compte puis testez [la connexion](http://127.0.0.1:8000/login).
 
 ### Créer un projet Doctrine avec MySQL
 
 ```bash
-mvc --profile doctrine --name demo_orm --db-driver mysql --db-user root --configure-db
+mvc --profile doctrine --name demo_orm --db-driver mysql --db-name tp01 --db-user mvc_app --configure-db
 cd demo_orm
-mysql -h 127.0.0.1 -P 3306 -u root -p -e "CREATE DATABASE demo_orm CHARACTER SET utf8mb4;"
 php bin/doctrine orm:info
-php bin/doctrine orm:schema-tool:create
-php bin/doctrine orm:validate-schema
 php -S 127.0.0.1:8000 -t public
 ```
 
-Avec phpMyAdmin, créez uniquement la **base vide** `demo_orm`. La commande `orm:info` doit afficher `App\Entity\User`. Doctrine crée ensuite la table `user`. **N’importez pas `db.sql` en plus.** Si cette table existe déjà, consultez le [guide de reprise des comptes](templates/doctrine/DOCTRINE.md).
+La commande `orm:info` doit afficher `App\Entity\User`. Si la table `user` existe, conservez vos comptes. Sinon, créez la table **avant la première inscription**, en suivant [la procédure Doctrine sur base vide](docs/securite-tp.md#4-cas-des-ateliers-doctrine) avec le compte de schéma dans un terminal séparé. Ne cumulez pas cette procédure avec l’import de `db.sql`.
 
 Testez [l’inscription](http://127.0.0.1:8000/register) et [la connexion](http://127.0.0.1:8000/login). Pour ajouter des entités, poursuivez avec le [tutoriel ManyToOne et ManyToMany](#relations-doctrine-avec-manytoone-et-manytomany).
 
 ### API-JWT
 
 ```bash
-mvc --profile api-jwt --name demo_api --db-driver mysql --db-user root --configure-db
+mvc --profile api-jwt --name demo_api --db-driver mysql --db-name tp01 --db-user mvc_app --configure-db
 cd demo_api
-mysql -h 127.0.0.1 -P 3306 -u root -p -e "source db.sql"
 php -S 127.0.0.1:8000 -t public
 ```
 
-En alternative à la commande `mysql`, importez `demo_api/db.sql` dans phpMyAdmin. Ouvrez [la route protégée /api/profile](http://127.0.0.1:8000/api/profile). **Sans jeton, la réponse HTTP 401 est attendue.** Le script SQL ne crée aucun compte de démonstration.
+Avec la table `user` préparée par le formateur, ouvrez [la route protégée /api/profile](http://127.0.0.1:8000/api/profile). **Sans jeton, la réponse HTTP 401 est attendue.** Le script SQL ne crée aucun compte de démonstration.
 
-Pour réutiliser un compte de test créé avec `advanced`, ajoutez `--db-name demo_web` à la commande de génération de l’API et sautez l’import SQL si la table `user` existe déjà. Le compte doit avoir le rôle `ROLE_USER`. Envoyez son adresse et son mot de passe en JSON à `POST /api/login`, puis le jeton reçu à `GET /api/profile`. Voir les [exemples de requêtes](templates/api-jwt/README.md#requêtes).
+Pour réutiliser un compte de test créé avec `advanced`, utilisez la même base de TP sans réimporter `db.sql`. Le compte doit avoir le rôle `ROLE_USER`. Envoyez son adresse et son mot de passe en JSON à `POST /api/login`, puis le jeton reçu à `GET /api/profile`. Voir les [exemples de requêtes](templates/api-jwt/README.md#requêtes).
 
 ---
 
@@ -95,10 +92,10 @@ Pour réutiliser un compte de test créé avec `advanced`, ajoutez `--db-name de
 | Option | Utilisation |
 |---|---|
 | `--target "Mes projets"` | Choisir un dossier parent existant. |
-| `--no-install` | Reporter l’installation des dépendances. Exécuter ensuite `composer install` dans le projet. |
+| `--no-install` | Reporter l’installation des dépendances. Exécuter ensuite `composer install --no-plugins --no-scripts` dans le projet. |
 | `--db-driver mysql`, `pgsql` ou `sqlite` | Choisir le moteur. MySQL est utilisé par défaut. |
 | `--db-name bibliotheque` | Choisir une base différente du nom du projet, par exemple pour réutiliser les comptes Web dans l’API. |
-| `--db-host`, `--db-port`, `--db-user` | Adapter la connexion au serveur. Reporter ces valeurs dans la commande du client SQL. |
+| `--db-host`, `--db-port`, `--db-user` | Adapter la connexion au serveur. Le compte par défaut des profils avec authentification est `mvc_app`. |
 | `--configure-db` | Saisir le mot de passe sans l’afficher. Sans cette option, compléter `DATABASE_PASSWORD` dans `.env`. |
 
 <details>
@@ -182,16 +179,14 @@ Dans cet atelier, deux livres partagent le même éditeur. Les deux appartiennen
 
 ### 1. Préparer un projet d’exercice
 
-Utiliser une **base MySQL dédiée à l’atelier**. Si vous avez suivi [la création du projet Doctrine](#créer-un-projet-doctrine-avec-mysql) et que seule la table `user` existe dans votre base de test, passez à l’étape 2. Sinon, lancez ces commandes depuis le dossier parent dans Bash ou PowerShell. Il faut un compte MySQL autorisé à créer une base. Adaptez les identifiants MySQL à votre installation.
+Utiliser une **base MySQL dédiée à l’atelier**. Si vous avez déjà un projet Doctrine avec la table `user`, passez à l’étape 2. Sinon, faites préparer une base vide par le formateur et générez le projet depuis le dossier parent. Adaptez `tp01` et `mvc_app` à votre poste.
 
 ```bash
-mvc --profile doctrine --name atelier_relations --db-driver mysql --configure-db
+mvc --profile doctrine --name atelier_relations --db-driver mysql --db-name tp01 --db-user mvc_app --configure-db
 cd atelier_relations
-mysql -h 127.0.0.1 -P 3306 -u root -p -e 'CREATE DATABASE atelier_relations CHARACTER SET utf8mb4;'
-php bin/doctrine orm:schema-tool:create
 ```
 
-La dernière commande crée la table `user` dans la base vide. Gardez cette entité en place. Tous les chemins suivants sont relatifs à la racine du projet généré.
+Dans un [terminal réservé au compte de schéma](docs/securite-tp.md#4-cas-des-ateliers-doctrine), exécuter `php bin/doctrine orm:schema-tool:create` sur la base vide. Conservez la table `user` ainsi créée. Tous les chemins suivants sont relatifs à la racine du projet généré.
 
 ### 2. Créer les entités Publisher et Category
 
@@ -335,6 +330,8 @@ Dans la table de liaison, `JoinColumn` désigne la clé du livre et `InverseJoin
 
 ### 4. Contrôler le SQL et ajouter les tables
 
+Utilisez le [terminal du compte de schéma](docs/securite-tp.md#4-cas-des-ateliers-doctrine) pour cette étape uniquement.
+
 ```bash
 php bin/doctrine orm:info
 php bin/doctrine orm:schema-tool:update --dump-sql
@@ -352,6 +349,8 @@ php bin/doctrine orm:validate-schema
 `create` sert à initialiser une base vide. Ici, la table `user` existe déjà, donc `update` calcule les différences. Pour une base partagée ou en production, préparer une migration revue et versionnée.
 
 ### 5. Enregistrer et relire les relations
+
+Revenez au terminal du compte applicatif avant d’exécuter le script.
 
 Créer `relations.php` à la racine du projet, à côté de `composer.json` et hors du dossier `public`. Ce script réutilise le conteneur de l’application. Exécuter `persist()` pour chacun des cinq nouveaux objets car les relations ne déclarent pas de persistance en cascade.
 

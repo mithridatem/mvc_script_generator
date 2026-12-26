@@ -16,7 +16,7 @@ final class UserRepository extends AbstractRepository
      */
     public function __construct(PDO $connect)
     {
-        return parent::__construct($connect);
+        parent::__construct($connect);
     }
 
     #[Override]
