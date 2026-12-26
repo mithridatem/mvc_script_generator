@@ -1,5 +1,7 @@
 # MVC Web avec Doctrine ORM
 
+**En TP.** Lancez le serveur sur `127.0.0.1` avec un compte standard. Conservez `.env` dans votre dossier privé et excluez-le des remises. Pour MySQL, utilisez les identifiants applicatifs fournis par le formateur. Les opérations de création ou modification du schéma nécessitent un compte séparé.
+
 Voir [le guide Doctrine](DOCTRINE.md) pour les comptes et la reprise d’une base existante.
 
 ## Guide pas à pas
@@ -17,9 +19,9 @@ Il utilise `mithridatem/router`, `mithridatem/validation` et `mithridatem/autowi
 ## Installer
 
 ```bash
-composer install
+composer install --no-plugins --no-scripts
 # Configurer le fichier .env généré (notamment DATABASE_PASSWORD)
-# Importer db.sql uniquement pour une installation MySQL/MariaDB sans table user
+# Demander au formateur de préparer la table user si elle est absente.
 php -S 127.0.0.1:8000 -t public
 ```
 
