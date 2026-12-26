@@ -6,7 +6,11 @@
 - **SQLite** convient aux exercices individuels sans serveur SQL. Gardez le fichier sous `var/`, dans un dossier privé. Ne communiquez pas de mot de passe MySQL au groupe.
 - **MySQL** convient aux exercices de gestion des comptes et des droits. L’exemple ci-dessous suppose un serveur MySQL 8.0.18 ou supérieur sur le poste du stagiaire et une base d’exercice neuve.
 
-## 2. Initialiser MySQL une fois, côté formateur
+## 2. Préparer MySQL
+
+**Laragon sur un poste individuel isolé.** Démarrez MySQL et créez une base d’exercice vide avec `CREATE DATABASE tp01 CHARACTER SET utf8mb4;` si elle n’existe pas encore. Le générateur utilise `root` par défaut avec MySQL sur `127.0.0.1`, `localhost` ou `::1`. Passez directement à l’étape 3. Réservez ce réglage aux postes de TP sans données sensibles.
+
+### Variante avec un compte dédié
 
 Sur **un poste individuel**, le formateur crée la base dédiée `tp01` et le compte local `mvc_app`. Utiliser une session SQL d’administration privée. Le mot de passe aléatoire retourné par MySQL doit être transmis uniquement au stagiaire concerné et ne doit pas apparaître dans les supports ou les captures.
 
@@ -25,13 +29,17 @@ Avec MariaDB ou une autre version de MySQL, créer le compte via l’outil d’a
 
 ## 3. Créer le projet côté stagiaire
 
-Depuis un dossier personnel, choisir une seule commande du [README](../README.md#2-créer-et-lancer-un-projet). Pour MySQL, passer `--db-name tp01 --db-user mvc_app --configure-db` et saisir le mot de passe applicatif. Le générateur écrit la configuration dans `.env`. Il ne crée ni la base ni les utilisateurs MySQL.
+Depuis un dossier personnel, choisir une seule commande du [README](../README.md#2-créer-et-lancer-un-projet). Sous Laragon, utiliser `--db-name tp01` et ajouter `--configure-db` si le compte local a un mot de passe. Pour la variante avec un compte dédié, utiliser `--db-name tp01 --db-user mvc_app --configure-db` et saisir le mot de passe applicatif. Le générateur écrit la configuration dans `.env`. Il ne crée ni la base ni les utilisateurs MySQL.
 
 Si le TP utilise le schéma historique, le formateur initialise la table `user` depuis **le modèle de confiance du générateur**, avec un compte habilité. Vérifier que la base sélectionnée est bien `tp01`. Le script `db.sql` généré contient les instructions de création et de sélection de la base. Ne jamais exécuter sous un compte privilégié un script remis par un stagiaire. Pour les comptes Web et API, le formateur peut aussi exécuter uniquement le bloc `CREATE TABLE` du modèle vérifié dans la base dédiée.
 
 ## 4. Cas des ateliers Doctrine
 
 Pour le premier lancement, utiliser le schéma historique ou créer la table avec Doctrine sur une base vide. Choisir une seule méthode.
+
+**Sous Laragon avec `root` en local**, vérifiez la base ciblée dans `.env`. Sur une base vide, examinez `php bin/doctrine orm:schema-tool:create --dump-sql`, puis lancez `php bin/doctrine orm:schema-tool:create` dans le même terminal. Passez ensuite à l’étape 5.
+
+### Variante avec des droits séparés
 
 Pour permettre aux stagiaires de manipuler le schéma dans une base **jetable** sans changer le compte de l’application, le formateur peut créer ce second utilisateur. Ces droits sont propres à l’atelier de création de tables et de relations.
 
@@ -70,6 +78,6 @@ Fermer ce terminal après les opérations de schéma. Utiliser le terminal habit
 - Vérifier les dépendances dans le projet avec `composer audit --locked` et `composer check-platform-reqs`. Conserver le verrou de versions de l’application.
 - Lors d’une reprise de projet, examiner `composer.json` et `composer.lock`, puis installer sans privilèges avec `composer install --no-scripts --no-plugins`. Pour les travaux non vérifiés, utiliser un environnement isolé sans secrets du centre.
 - Vérifier que `git check-ignore .env` renvoie `.env`, puis que `git ls-files -- .env` ne renvoie rien. Une archive ZIP manuelle peut inclure des fichiers ignorés par Git.
-- Pour un projet existant, créer le compte applicatif et modifier les paramètres de connexion locaux. La mise à jour du générateur ne change pas les projets précédents.
+- Pour un projet existant, adapter si nécessaire les paramètres de connexion locaux. La mise à jour du générateur ne change pas les projets précédents.
 
 Références : [OWASP — sécurité des bases](https://cheatsheetseries.owasp.org/cheatsheets/Database_Security_Cheat_Sheet.html), [comptes MySQL](https://dev.mysql.com/doc/refman/8.4/en/create-user.html), [Composer et privilèges](https://getcomposer.org/doc/faqs/how-to-install-untrusted-packages-safely.md).

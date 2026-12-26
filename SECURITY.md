@@ -5,7 +5,7 @@
 Le générateur et les projets produits ont des dépendances distinctes. Valider le tag retenu, puis chaque profil réellement distribué. Les réglages de génération ne s’appliquent pas rétroactivement aux dossiers existants.
 
 1. Utiliser un compte système standard et un dossier personnel. Sous Windows, vérifier les droits NTFS du dossier. Installer PHP, Git et Composer depuis des sources de confiance. L’éventuelle variable `MVC_GIT_BASH` doit désigner le Bash de votre installation de Git.
-2. Préparer [une base et un compte dédiés](docs/securite-tp.md). Employer uniquement des données fictives. Garder les accès d’administration hors du projet.
+2. Réserver le compte MySQL `root` proposé en local à un poste de TP isolé avec des données fictives. Sur serveur partagé, prévoir [une base et un compte dédiés](docs/securite-tp.md) par stagiaire et garder les accès d’administration hors du projet.
 3. Depuis chaque application générée, exécuter `composer audit --locked` et `composer check-platform-reqs`. Examiner les alertes avant diffusion. Conserver le fichier `composer.lock` validé dans le dépôt de l’application et le distribuer avec les sources.
 4. Vérifier les fichiers suivis par Git et le contenu des archives remises. Ne transmettre aucun `.env` local, jeton, export de données ou fichier SQLite. Conserver `.env.example` sans valeur secrète.
 5. Pour le serveur de développement, utiliser `php -S 127.0.0.1:8000 -t public`. Arrêter le serveur après le TP. Ne pas exposer les exercices à Internet.

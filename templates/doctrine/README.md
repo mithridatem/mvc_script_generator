@@ -1,6 +1,6 @@
 # MVC Web avec Doctrine ORM
 
-**En TP.** Lancez le serveur sur `127.0.0.1` avec un compte standard. Conservez `.env` dans votre dossier privé et excluez-le des remises. Pour MySQL, utilisez les identifiants applicatifs fournis par le formateur. Les opérations de création ou modification du schéma nécessitent un compte séparé.
+**En TP.** Lancez le serveur sur `127.0.0.1` avec un compte standard. Conservez `.env` dans votre dossier privé et excluez-le des remises. Sous Laragon, MySQL utilise par défaut `root` sur le poste local. Sur un serveur partagé, utilisez le compte dédié fourni par le formateur.
 
 Voir [le guide Doctrine](DOCTRINE.md) pour les comptes et la reprise d’une base existante.
 
