@@ -1,12 +1,14 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $work = Join-Path ([System.IO.Path]::GetTempPath()) ("mvc test " + [guid]::NewGuid())
+$oldMirror = $env:COMPOSER_MIRROR_PATH_REPOS
 $oldHome = $env:COMPOSER_HOME
 $oldPath = $env:PATH
 $oldBash = $env:MVC_GIT_BASH
 New-Item -ItemType Directory -Path $work | Out-Null
 Push-Location $work
 try {
+    $env:COMPOSER_MIRROR_PATH_REPOS = '1'
     $env:COMPOSER_HOME = Join-Path $work 'composer home'
     $env:MVC_GIT_BASH = $null
     composer global config repositories.mvc path "$root" --no-interaction
@@ -43,10 +45,14 @@ try {
     $env:MVC_GIT_BASH = Join-Path $work 'missing\bash.exe'
     mvc --help
     if ($LASTEXITCODE -ne 1) { throw 'Invalid Git Bash override accepted' }
+    $env:MVC_GIT_BASH = $null
+    mvc --help
+    if ($LASTEXITCODE -ne 0) { throw 'Automatic discovery failed' }
     Write-Output 'PowerShell MVC CLI OK'
 } finally {
     Pop-Location
     $env:PATH = $oldPath
+    $env:COMPOSER_MIRROR_PATH_REPOS = $oldMirror
     $env:COMPOSER_HOME = $oldHome
     $env:MVC_GIT_BASH = $oldBash
     Remove-Item -LiteralPath $work -Recurse -Force
