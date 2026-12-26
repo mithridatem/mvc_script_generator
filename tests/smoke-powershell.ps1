@@ -34,31 +34,7 @@ try {
         if (!(Select-String -Quiet -Path "$project\.env" -Pattern '^DATABASE_DRIVER=mysql$')) {
             throw "Wrong driver for $profile"
         }
-        if ($profile -ne 'basic' -and !(Select-String -Quiet -Path "$project\.env" -Pattern '^DATABASE_USERNAME=root
-    }
-    if (!(Test-Path "$target\demo_doctrine\bin\doctrine")) { throw 'Doctrine console missing' }
-
-    $env:MVC_GIT_BASH = Join-Path $env:ProgramFiles 'Git\bin\bash.exe'
-    mvc --name local_demo --profile basic --no-install
-    if ($LASTEXITCODE -ne 0 -or !(Test-Path '.\local_demo\composer.json')) { throw 'Default destination failed' }
-    mvc --name local_demo --profile basic --no-install
-    if ($LASTEXITCODE -ne 2) { throw 'Expected exit code 2 for an existing destination' }
-    $env:MVC_GIT_BASH = Join-Path $work 'missing\bash.exe'
-    mvc --help
-    if ($LASTEXITCODE -ne 1) { throw 'Invalid Git Bash override accepted' }
-    $env:MVC_GIT_BASH = $null
-    mvc --help
-    if ($LASTEXITCODE -ne 0) { throw 'Automatic discovery failed' }
-    Write-Output 'PowerShell MVC CLI OK'
-} finally {
-    Pop-Location
-    $env:PATH = $oldPath
-    $env:COMPOSER_MIRROR_PATH_REPOS = $oldMirror
-    $env:COMPOSER_HOME = $oldHome
-    $env:MVC_GIT_BASH = $oldBash
-    Remove-Item -LiteralPath $work -Recurse -Force
-}
-)) {
+        if ($profile -ne 'basic' -and !(Select-String -Quiet -Path "$project\.env" -Pattern '^DATABASE_USERNAME=root$')) {
             throw "Wrong local MySQL user for $profile"
         }
     }
