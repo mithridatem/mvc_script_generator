@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
+set +x
+umask 077
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PROFILE=""
@@ -10,7 +12,7 @@ DB_DRIVER="mysql"
 DB_HOST="127.0.0.1"
 DB_PORT="3306"
 DB_NAME=""
-DB_USER="root"
+DB_USER="mvc_app"
 CONFIGURE_DB="no"
 DB_PORT_EXPLICIT="no"
 
@@ -21,6 +23,7 @@ Usage: mvc [--name NOM] [--profile basic|advanced|doctrine|api-jwt] [--target DO
                       [--db-name BASE] [--db-user UTILISATEUR] [--db-driver mysql|pgsql|sqlite] [--configure-db]
 Quatre profils : basic (router seul), advanced (Web session + CSRF), doctrine (Web + Doctrine ORM) ou api-jwt (API Bearer JWT).
 --configure-db demande le mot de passe sans affichage (uniquement en mode interactif).
+Compte applicatif par défaut : mvc_app. Utiliser --db-user pour un compte dédié existant.
 Sans --configure-db, compléter DATABASE_PASSWORD dans le .env généré.
 Pour sqlite, initialiser database/sqlite.sql ; pour PostgreSQL, database/postgresql.sql.
 USAGE
@@ -73,7 +76,7 @@ fi
 
 TARGET_PARENT="$(cd "$TARGET_PARENT" && pwd)"
 DEST="$TARGET_PARENT/$NAME"
-if [[ -e "$DEST" ]]; then
+if [[ -e "$DEST" || -L "$DEST" ]]; then
   echo "Destination déjà existante : $DEST" >&2; exit 2
 fi
 
@@ -103,13 +106,19 @@ if [[ "$CONFIGURE_DB" == "yes" && ! -t 0 ]]; then
   echo "--configure-db nécessite un terminal interactif." >&2; exit 2
 fi
 
+if [[ "$PROFILE" != "basic" && "$DB_DRIVER" != "sqlite" && "$DB_USER" == "root" ]]; then
+  echo "Attention : préférez un compte dédié à ce projet avec --db-user." >&2
+fi
+
+# Réserver un dossier neuf et privé avant toute copie ou écriture de secret.
+mkdir "$DEST"
 if [[ "$PROFILE" == "doctrine" ]]; then
   # Le profil Doctrine complète le socle Web avant les substitutions communes.
-  cp -R "$ROOT/templates/advanced" "$DEST"
+  cp -R "$ROOT/templates/advanced/." "$DEST/"
   cp -R "$ROOT/templates/doctrine/." "$DEST/"
   printf '\n/var/doctrine/\n' >> "$DEST/.gitignore"
 else
-  cp -R "$ROOT/templates/$PROFILE" "$DEST"
+  cp -R "$ROOT/templates/$PROFILE/." "$DEST/"
 fi
 # Compatible Bash 3.2 (macOS) : ${NAME,,} requires Bash 4+.
 SLUG="$(printf '%s' "$NAME" | LC_ALL=C tr '[:upper:]' '[:lower:]')"
@@ -132,32 +141,23 @@ if [[ "$PROFILE" != "basic" ]]; then
   rm -f "$DEST/.env.bak"
   sed "s/__DATABASE_NAME__/$DB_NAME/g" "$DEST/db.sql" > "$DEST/db.sql.tmp"
   mv "$DEST/db.sql.tmp" "$DEST/db.sql"
-  if [[ "$PROFILE" == "api-jwt" ]]; then
-    # One secret per generated project, never saved to the template or logs.
-    JWT_SECRET="$(php -r 'echo bin2hex(random_bytes(32));')"
-    sed -i.bak "s|^JWT_SECRET=__JWT_SECRET__$|JWT_SECRET=$JWT_SECRET|" "$DEST/.env"
-    rm -f "$DEST/.env.bak"
-    unset JWT_SECRET
-  fi
+  DB_PASS=""
   if [[ "$CONFIGURE_DB" == "yes" ]]; then
-    read -rs -p "Mot de passe de la base de données (ne sera pas affiché) : " DB_PASS
+    IFS= read -rs -p "Mot de passe du compte applicatif (saisie masquée) : " DB_PASS
     printf '\n'
-    # json_encode produit une chaîne entre guillemets et échappe les caractères spéciaux.
-    DB_QUOTED="$(printf '%s' "$DB_PASS" | php -r 'echo json_encode(stream_get_contents(STDIN), JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);')"
-    grep -v '^DATABASE_PASSWORD=' "$DEST/.env" > "$DEST/.env.tmp"
-    printf 'DATABASE_PASSWORD=%s\n' "$DB_QUOTED" >> "$DEST/.env.tmp"
-    mv "$DEST/.env.tmp" "$DEST/.env"
-    unset DB_PASS DB_QUOTED
   fi
+  # Aucun secret dans les arguments des processus ou les fichiers de sauvegarde.
+  printf '%s' "${DB_PASS-}" | php "$ROOT/bin/write-secrets.php" "$DEST/.env" "$PROFILE" "$CONFIGURE_DB"
+  unset DB_PASS
 fi
 chmod 600 "$DEST/.env"
 
 echo "Projet $PROFILE créé : $DEST"
 if [[ "$INSTALL" == "yes" ]]; then
   if command -v composer >/dev/null 2>&1; then
-    (cd "$DEST" && composer install)
+    (cd "$DEST" && composer install --no-plugins --no-scripts)
   else
-    echo "Composer absent : lancer 'composer install' dans $DEST" >&2
+    echo "Composer absent : lancer 'composer install --no-plugins --no-scripts' dans $DEST" >&2
   fi
 fi
 if [[ "$PROFILE" == "doctrine" ]]; then

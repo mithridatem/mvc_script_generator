@@ -21,6 +21,9 @@ on:
       - .gitattributes
       - .github/workflows/composer-global.yml
 
+permissions:
+  contents: read
+
 jobs:
   composer-global:
     strategy:
