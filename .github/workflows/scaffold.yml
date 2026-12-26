@@ -4,6 +4,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  schedule:
+    - cron: "31 5 * * 1"
+
+permissions:
+  contents: read
 
 jobs:
   scaffold:
@@ -15,6 +20,10 @@ jobs:
           php-version: '8.3'
           extensions: pdo_mysql, pdo_pgsql, pdo_sqlite, mbstring, intl
           tools: composer:v2
+      - name: ShellCheck and classroom defaults
+        run: |
+          shellcheck -S warning bin/create-project.sh install-local.sh script.sh tests/*.sh
+          bash tests/classroom-defaults.sh
       - name: Smoke tests — all profiles
         run: |
           bash tests/smoke-local-cli.sh
@@ -25,24 +34,10 @@ jobs:
           bash tests/smoke-database-drivers.sh
       - name: MySQL — schéma ORM et schéma historique
         env:
-          MYSQL_PWD: root
           DATABASE_DRIVER: mysql
           DATABASE_HOST: 127.0.0.1
-          DATABASE_USERNAME: root
-          DATABASE_PASSWORD: root
-          DATABASE_NAME: mvc_user_orm
-        run: |
-          bash script.sh --name ci_doctrine --profile doctrine --db-driver mysql --no-install
-          cd ci_doctrine
-          composer install --no-interaction --prefer-dist
-          sudo systemctl start mysql
-          mysql -u root -e 'CREATE DATABASE mvc_user_orm CHARACTER SET utf8mb4; CREATE DATABASE mvc_user_legacy CHARACTER SET utf8mb4;'
-          php bin/doctrine orm:schema-tool:create
-          php bin/doctrine orm:validate-schema
-          php tests/doctrine_test.php --mysql
-          sed -n '/^CREATE TABLE/,$p' db.sql | mysql -u root mvc_user_legacy
-          php tests/doctrine_test.php --mysql --legacy
-          bash ../tests/readme-relations.sh
+          DATABASE_NAME: mvcuserorm
+        run: bash tests/mysql-classroom.sh
       - name: Test basic dependencies
         run: |
           bash script.sh --name ci_basic --profile basic --no-install
@@ -80,7 +75,7 @@ jobs:
         with:
           php-version: '8.5'
           extensions: pdo_mysql, pdo_pgsql, pdo_sqlite, mbstring, intl, sodium
-          tools: composer:v2
+          tools: composer:v2, phpstan:2
       - name: Install the Composer global CLI from this checkout
         run: |
           echo "COMPOSER_HOME=$RUNNER_TEMP/mvc-composer" >> "$GITHUB_ENV"
@@ -94,10 +89,15 @@ jobs:
           BIN_DIR="$(composer global config bin-dir --absolute)"
           "$BIN_DIR/mvc" --name ci_php85 --profile "$PROFILE" --no-install
           cd ci_php85
-          composer install --no-interaction --prefer-dist --no-progress
+          composer validate --strict --no-check-publish
+          composer install --no-interaction --prefer-dist --no-progress --no-plugins --no-scripts
+          composer audit --locked
           composer check-platform-reqs
           test -f vendor/autoload.php
           php -r 'require "vendor/autoload.php";'
+      - name: PHPStan — generated application
+        working-directory: ci_php85
+        run: phpstan analyse --level=1 --no-progress src public
       - name: Test Doctrine CRUD
         if: matrix.profile == 'doctrine'
         run: php ci_php85/tests/doctrine_test.php

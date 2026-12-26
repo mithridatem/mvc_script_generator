@@ -30,9 +30,9 @@ if ($mysql) {
     $_ENV['DATABASE_DRIVER'] = 'mysql';
     $_ENV['DATABASE_HOST'] = '127.0.0.1';
     $_ENV['DATABASE_PORT'] = '3306';
-    $_ENV['DATABASE_USERNAME'] = 'root';
-    $_ENV['DATABASE_PASSWORD'] = getenv('MYSQL_PWD');
-    $_ENV['DATABASE_NAME'] = in_array('--legacy', $argv, true) ? 'mvc_user_legacy' : 'mvc_user_orm';
+    $_ENV['DATABASE_USERNAME'] = 'mvc_app';
+    $_ENV['DATABASE_PASSWORD'] = getenv('DATABASE_PASSWORD');
+    $_ENV['DATABASE_NAME'] = in_array('--legacy', $argv, true) ? 'mvcuserlegacy' : 'mvcuserorm';
 } else {
     $file = tempnam(sys_get_temp_dir(), 'mvc_orm_');
     checkOrm($file !== false, 'Fichier temporaire indisponible.');
