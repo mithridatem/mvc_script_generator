@@ -5,8 +5,8 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 mkdir "$TMP/work dir"
 cd "$TMP/work dir"
-bash "$ROOT/bin/mvc" --profile doctrine --name DemoOrm --db-driver sqlite --no-install
-bash "$ROOT/bin/mvc" --profile advanced --name DemoWeb --no-install
+php "$ROOT/bin/mvc" --profile doctrine --name DemoOrm --db-driver sqlite --no-install
+php "$ROOT/bin/mvc" --profile advanced --name DemoWeb --no-install
 test ! -e DemoWeb/bin/doctrine
 if grep -q 'doctrine/orm' DemoWeb/composer.json; then exit 1; fi
 cd DemoOrm

@@ -1,7 +1,76 @@
-#!/usr/bin/env bash
-set -euo pipefail
+#!/usr/bin/env php
+<?php
 
-# Composer installs this executable through a bin proxy; the source script
-# remains located in the package so the engine can find ../templates.
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-exec bash "$ROOT/bin/create-project.sh" "$@"
+declare(strict_types=1);
+
+// Composer appelle ce fichier via mvc.bat dans PowerShell et via mvc dans Git Bash.
+function findGitBash(): string
+{
+    $override = getenv('MVC_GIT_BASH');
+    if ($override !== false && $override !== '') {
+        if (!is_file($override) || strcasecmp(basename($override), 'bash.exe') !== 0) {
+            fwrite(STDERR, "MVC_GIT_BASH doit désigner le fichier bin\\bash.exe de Git for Windows.\n");
+            exit(1);
+        }
+
+        return realpath($override) ?: $override;
+    }
+
+    $roots = [];
+    foreach (['ProgramW6432', 'ProgramFiles', 'ProgramFiles(x86)'] as $name) {
+        if ($dir = getenv($name)) {
+            $roots[] = $dir . '/Git';
+        }
+    }
+    if ($local = getenv('LOCALAPPDATA')) {
+        $roots[] = $local . '/Programs/Git';
+    }
+
+    // Une installation personnalisée expose souvent seulement Git\cmd dans le PATH.
+    foreach (explode(PATH_SEPARATOR, (string) getenv('PATH')) as $dir) {
+        $dir = trim($dir, '" ');
+        if (preg_match('~^[A-Za-z]:[\\\\/]~', $dir) && is_file($dir . '/git.exe')) {
+            $roots[] = dirname($dir);
+        }
+    }
+
+    foreach (array_unique($roots) as $root) {
+        if (is_file($root . '/bin/bash.exe') && is_file($root . '/usr/bin/sed.exe')) {
+            return $root . '/bin/bash.exe';
+        }
+    }
+
+    fwrite(STDERR, "Git Bash introuvable. Installez Git for Windows ou définissez MVC_GIT_BASH vers Git\\bin\\bash.exe.\n");
+    exit(1);
+}
+
+$bash = 'bash';
+$script = __DIR__ . '/create-project.sh';
+$args = array_slice($argv, 1);
+
+if (PHP_OS_FAMILY === 'Windows') {
+    // Ne jamais résoudre bash.exe via le PATH Windows (lanceur WSL de System32).
+    $bash = findGitBash();
+    $git = dirname($bash, 2);
+    putenv('PATH=' . $git . '/usr/bin;' . $git . '/bin;' . getenv('PATH'));
+    $script = str_replace('\\', '/', $script);
+    foreach ($args as $index => $value) {
+        if ($value === '--target' && isset($args[$index + 1])) {
+            $args[$index + 1] = str_replace('\\', '/', $args[$index + 1]);
+        }
+    }
+}
+
+// Conserver le répertoire courant, les arguments distincts et les invites interactives.
+$process = proc_open(
+    [$bash, $script, ...$args],
+    [STDIN, STDOUT, STDERR],
+    $pipes,
+    options: ['bypass_shell' => true]
+);
+if (!is_resource($process)) {
+    fwrite(STDERR, "Impossible de démarrer le générateur Bash.\n");
+    exit(1);
+}
+
+exit(proc_close($process));
